@@ -74,7 +74,7 @@ fun ThemedHome(vm: CarViewModel) {
     val act = remember(vm) { dashActions(vm) }
     val phase = rememberRoadPhase(vm.speedKmh)
     when (vm.theme) {
-        ThemeMode.Hud -> HudScreen(st, act, phase, Modifier.fillMaxSize())
+        ThemeMode.Hud -> TunnelScreen(st, act, phase, Modifier.fillMaxSize())
         else -> HoloScreen(st, act, phase, Modifier.fillMaxSize())
     }
 }

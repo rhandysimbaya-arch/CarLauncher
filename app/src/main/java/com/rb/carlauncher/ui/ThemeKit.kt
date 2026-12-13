@@ -19,6 +19,8 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PauseCircleOutline
 import androidx.compose.material.icons.outlined.PlayCircleOutline
@@ -79,7 +81,10 @@ class DashState(
     val storageFrac: Float = 0.5f,
     val sdk: Int = 34,
     val gps: Boolean = true,
-    val batteryFrac: Float = 0.8f
+    val batteryFrac: Float = 0.8f,
+    val temp: Float = Float.NaN,
+    val batteryPct: Int = 0,
+    val batteryTemp: Float = Float.NaN
 )
 
 class DashActions(
@@ -109,7 +114,7 @@ fun rememberFonts(): Fonts {
 class IconSet(
     val music: Painter, val prev: Painter, val next: Painter, val pause: Painter, val play: Painter, val repeat: Painter,
     val camera: Painter, val mic: Painter, val gear: Painter, val grid: Painter, val map: Painter, val signal: Painter,
-    val sync: Painter, val sun: Painter, val car: Painter, val contrast: Painter, val chip: Painter, val disk: Painter, val android: Painter
+    val sync: Painter, val sun: Painter, val pin: Painter, val vol: Painter, val car: Painter, val contrast: Painter, val chip: Painter, val disk: Painter, val android: Painter
 )
 
 @Composable
@@ -121,6 +126,7 @@ fun rememberIcons() = IconSet(
     rememberVectorPainter(Icons.Outlined.Settings), rememberVectorPainter(Icons.Outlined.Apps),
     rememberVectorPainter(Icons.Outlined.Map), rememberVectorPainter(Icons.Outlined.SignalCellularAlt),
     rememberVectorPainter(Icons.Outlined.Sync), rememberVectorPainter(Icons.Outlined.WbSunny),
+    rememberVectorPainter(Icons.Outlined.LocationOn), rememberVectorPainter(Icons.Outlined.VolumeUp),
     rememberVectorPainter(Icons.Outlined.DirectionsCar), rememberVectorPainter(Icons.Outlined.Contrast),
     rememberVectorPainter(Icons.Outlined.Memory), rememberVectorPainter(Icons.Outlined.Storage),
     rememberVectorPainter(Icons.Outlined.Android)
@@ -226,6 +232,7 @@ fun rememberDash(vm: CarViewModel): DashState {
         tripKm = vm.tripKm, tripMs = vm.tripMs, road = vm.roadName,
         addr = if (nav != null && step != null) formatDist(nav.distToNext) else "",
         turnDeg = step?.let { arrowAngle(it) }, playing = vm.media.playing, spectrum = vm.spectrum,
+        temp = vm.ambientTemp, batteryPct = vm.batteryPct, batteryTemp = vm.batteryTemp,
         nowMs = now, ramFrac = sys.first, storageFrac = sys.second, sdk = android.os.Build.VERSION.SDK_INT,
         gps = vm.location != null, batteryFrac = 0.8f
     )

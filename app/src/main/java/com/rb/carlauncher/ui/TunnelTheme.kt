@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -176,7 +178,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             // now playing
             pt("NOW PLAYING", 838f, 45f, 14f, tf.robB, 0xFF01AEF5, 0.16f)
             val title = st.title.ifBlank { "No music playing" }
-            androidx.compose.ui.graphics.drawscope.clipRect(705f, 50f, 971f, 110f) {
+            clipRect(705f, 50f, 971f, 110f) {
                 if (titleW > 266f) {
                     val off = (scroll.longValue * 0.04f) % (titleW + 60f)
                     val x0 = 705f - off + titleW / 2
@@ -196,7 +198,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             }
             // compass card (turns so N points north)
             val cc0 = Offset(175f, 365f)
-            androidx.compose.ui.graphics.drawscope.rotate(-st.bearing, cc0) {
+            rotate(-st.bearing, cc0) {
                 drawCircle(Color(0xFF78808C), 79f, cc0, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
                 for (i in 0 until 120) {
                     val maj = i % 15 == 0
@@ -213,7 +215,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             }
             // ALT needle: one turn per 1000 m, 0 m points right like the picture
             val ah = Offset(420.5f, 360.5f)
-            androidx.compose.ui.graphics.drawscope.rotate(st.altitude / 1000f * 360f, ah) {
+            rotate(st.altitude / 1000f * 360f, ah) {
                 val gold = Color(0xFFF4AA16)
                 drawPath(Path().apply {
                     moveTo(ah.x + 10f, ah.y - 4.5f); lineTo(ah.x + 40f, ah.y - 4.5f); lineTo(ah.x + 66f, ah.y - 1.2f)

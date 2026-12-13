@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.osmdroid.util.GeoPoint
 
 enum class Tab(val label: String) {
-    Home("Home"), Maps("Maps"), Music("Music"), Sound("Sound"), Phone("Phone"), Settings("Settings")
+    Home("Home"), Maps("Maps"), Music("Music"), Sound("Sound"), Phone("Phone"), Apps("Apps"), Settings("Settings")
 }
 
 data class MediaInfo(

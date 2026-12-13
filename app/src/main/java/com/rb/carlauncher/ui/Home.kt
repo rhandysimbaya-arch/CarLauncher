@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
@@ -680,6 +681,7 @@ fun BottomNav(vm: CarViewModel, modifier: Modifier = Modifier) {
         Tab.Music to Icons.Filled.MusicNote,
         Tab.Sound to Icons.Filled.GraphicEq,
         Tab.Phone to Icons.Filled.Phone,
+        Tab.Apps to Icons.Filled.Apps,
         Tab.Settings to Icons.Filled.Settings
     )
     val barShape = RoundedCornerShape(topStart = du(5f), topEnd = du(5f), bottomStart = du(2f), bottomEnd = du(2f))

@@ -292,6 +292,6 @@ fun tunnelHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {
         r(593f, 858f, 40f) to { a.tab(Tab.Music) }, r(700f, 858f, 40f) to a.prev,
         r(836f, 858f, 50f) to a.playPause, r(972f, 858f, 40f) to a.next, r(1080f, 858f, 40f) to a.nextTheme,
         r(1302f, 858f, 40f) to { a.tab(Tab.Maps) }, r(1402f, 858f, 40f) to { a.tab(Tab.Sound) },
-        r(1491f, 858f, 40f) to { a.tab(Tab.Settings) }, r(1581f, 858f, 40f) to { a.tab(Tab.Phone) }
+        r(1491f, 858f, 40f) to { a.tab(Tab.Settings) }, r(1581f, 858f, 40f) to { a.tab(Tab.Apps) }
     )
 }

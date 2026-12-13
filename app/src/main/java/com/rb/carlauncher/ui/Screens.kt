@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -497,15 +498,16 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
     @Suppress("UNUSED_VARIABLE") val tick = vm.permTick
     val locOk = vm.has(android.Manifest.permission.ACCESS_FINE_LOCATION)
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(du(1.8f))) {
-        LazyColumn(
-            Modifier
-                .weight(0.4f)
-                .fillMaxHeight()
-                .panel(RoundedCornerShape(du(4f)))
-                .padding(du(1.6f)),
-            verticalArrangement = Arrangement.spacedBy(du(1f))
-        ) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier
+            .fillMaxSize()
+            .panel(RoundedCornerShape(du(4f)))
+            .padding(du(1.6f)),
+        verticalArrangement = Arrangement.spacedBy(du(1f)),
+        horizontalArrangement = Arrangement.spacedBy(du(1.2f))
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) { Text("Settings", color = Color.White, fontSize = su(4.6f), fontWeight = FontWeight.Bold) }
             item { SettingRow("Permissions", if (locOk) "Location granted" else "Grant location, Bluetooth, phone") { onRequestPermissions() } }
             if (BuildConfig.MEDIA_ACCESS) {
                 item {
@@ -520,7 +522,7 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
                     if (vm.isDefaultHome) "Car Launcher is the default home app" else "Not default - tap to set Car Launcher as home app"
                 ) { onSetDefaultLauncher() }
             }
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth().padding(vertical = du(1f))) {
                     Text("Theme", color = Color.White, fontSize = su(3.6f), fontWeight = FontWeight.Bold)
                     Row(
@@ -547,22 +549,21 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
             item { SettingRow("Display", "Brightness and more") { ctx.safeStart(Intent(Settings.ACTION_DISPLAY_SETTINGS)) } }
             item { SettingRow("Sound", "Volume") { ctx.safeStart(Intent(Settings.ACTION_SOUND_SETTINGS)) } }
             item { SettingRow("System settings", "All Android settings") { ctx.safeStart(Intent(Settings.ACTION_SETTINGS)) } }
-        }
-        Column(
-            Modifier
-                .weight(0.6f)
-                .fillMaxHeight()
-                .panel(RoundedCornerShape(du(4f)))
-                .padding(du(2f))
-        ) {
-            Text("All apps", color = Color.White, fontSize = su(4.6f), fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(du(1f)))
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(du(15f)),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(vm.apps) { app -> AppTile(app.label, app.icon) { vm.launchApp(app.pkg) } }
-            }
+    }
+}
+
+@Composable
+fun AppsScreen(vm: CarViewModel) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .panel(RoundedCornerShape(du(4f)))
+            .padding(du(2f))
+    ) {
+        Text("All apps", color = Color.White, fontSize = su(4.6f), fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(du(1f)))
+        LazyVerticalGrid(columns = GridCells.Adaptive(du(15f)), modifier = Modifier.fillMaxSize()) {
+            items(vm.apps) { app -> AppTile(app.label, app.icon) { vm.launchApp(app.pkg) } }
         }
     }
 }

@@ -44,6 +44,7 @@ import com.rb.carlauncher.ui.SoundScreen
 import com.rb.carlauncher.ui.MapsScreen
 import com.rb.carlauncher.ui.MusicScreen
 import com.rb.carlauncher.ui.PhoneScreen
+import com.rb.carlauncher.ui.AppsScreen
 import com.rb.carlauncher.ui.SettingsScreen
 import com.rb.carlauncher.ui.TopStatusBar
 import com.rb.carlauncher.ui.du
@@ -188,6 +189,7 @@ val u = maxHeight.value / 100f
                             Tab.Music -> MusicScreen(vm)
                             Tab.Sound -> SoundScreen(vm)
                             Tab.Phone -> PhoneScreen(vm)
+                            Tab.Apps -> AppsScreen(vm)
                             Tab.Settings -> SettingsScreen(vm, onRequestPermissions, onSetDefaultLauncher)
                         }
                     }

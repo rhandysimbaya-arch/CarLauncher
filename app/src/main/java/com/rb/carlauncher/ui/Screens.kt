@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -519,8 +521,22 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
                 ) { onSetDefaultLauncher() }
             }
             item {
-                SettingRow("Theme", when (vm.theme) { ThemeMode.Neon -> "Neon Drive"; ThemeMode.Classic -> "Classic"; ThemeMode.Galaxy -> "Galaxy Road" } + " (tap to change)") {
-                    vm.toggleTheme()
+                Column(Modifier.fillMaxWidth().padding(vertical = du(1f))) {
+                    Text("Theme", color = Color.White, fontSize = su(3.6f), fontWeight = FontWeight.Bold)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = du(1f)),
+                        horizontalArrangement = Arrangement.spacedBy(du(1.2f))
+                    ) {
+                        ThemeMode.values().forEach { t ->
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(if (vm.theme == t) C.Blue else Color(0xFF14204F))
+                                    .clickable { vm.setTheme(t) }
+                                    .padding(horizontal = du(2.4f), vertical = du(1.2f))
+                            ) { Text(t.label, color = Color.White, fontSize = su(3f), maxLines = 1) }
+                        }
+                    }
                 }
             }
             item { SettingRow("Boot animation", if (vm.bootAnim) "On (tap to turn off)" else "Off (tap to turn on)") { vm.toggleBootAnim() } }

@@ -257,8 +257,8 @@ fun HomeScreen(vm: CarViewModel) {
         NeonHome(vm)
         return
     }
-    if (vm.theme == ThemeMode.Galaxy) {
-        GalaxyHome(vm)
+    if (vm.theme != ThemeMode.Classic) {
+        ThemedHome(vm)
         return
     }
     Row(

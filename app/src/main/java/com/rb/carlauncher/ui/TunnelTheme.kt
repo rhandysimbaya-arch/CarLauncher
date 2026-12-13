@@ -117,6 +117,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         val t0 = androidx.compose.runtime.withFrameMillis { it }
         while (true) androidx.compose.runtime.withFrameMillis { scroll.longValue = it - t0 }
     }
+    val agc = remember { floatArrayOf(0.02f, 0.02f) }
     val bg = ImageBitmap.imageResource(R.drawable.tunnel_bg)
     val car = ImageBitmap.imageResource(R.drawable.car_tunnel)
     val onPoint: (Offset, Float) -> Boolean = { p, w ->
@@ -152,11 +153,15 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             val h12 = if (k.get(Calendar_HH) == 0) 12 else k.get(Calendar_HH)
             // side bars: music level (left = bass, right = mids); as in the picture when idle
             if (st.playing && st.spectrum.isNotEmpty()) {
-                fun lvl(from: Int, to: Int): Float {
+                fun band(from: Int, to: Int): Float {
                     var m = 0f; for (i in from until minOf(to, st.spectrum.size)) m += st.spectrum[i]
-                    return (m / (to - from) * 1.6f + 0.08f).coerceIn(0f, 1f)
+                    return m / (to - from)
                 }
-                for ((x0, lv) in listOf(14f to lvl(0, 8), 1631f to lvl(8, 20))) {
+                // auto-gain: compare against a slowly decaying recent peak so loud bass doesn't pin the bar at full
+                val e = floatArrayOf(band(0, 10), band(10, 22))
+                for ((j, x0) in listOf(14f, 1631f).withIndex()) {
+                    agc[j] = maxOf(e[j], agc[j] * 0.985f, 0.02f)
+                    val lv = (e[j] / agc[j]).pow(3f).coerceIn(0.05f, 1f)
                     val dark = 22 - Math.round(lv * 22)
                     if (dark > 0) drawRect(Color.Black.copy(alpha = 0.84f), Offset(x0, 301f), Size(28f, dark * 19.45f))
                 }

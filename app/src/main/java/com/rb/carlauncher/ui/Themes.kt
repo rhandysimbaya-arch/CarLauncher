@@ -75,9 +75,7 @@ fun ThemedHome(vm: CarViewModel) {
     val phase = rememberRoadPhase(vm.speedKmh)
     when (vm.theme) {
         ThemeMode.Hud -> HudScreen(st, act, phase, Modifier.fillMaxSize())
-        ThemeMode.Race -> RaceScreen(st, act, phase, { m -> NavMap(vm, m, follow = true, zoom = 16.5, night = true) }, Modifier.fillMaxSize())
-        ThemeMode.Holo -> HoloScreen(st, act, phase, Modifier.fillMaxSize())
-        else -> GalaxyHome(vm)
+        else -> HoloScreen(st, act, phase, Modifier.fillMaxSize())
     }
 }
 

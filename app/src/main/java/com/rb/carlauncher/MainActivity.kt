@@ -36,7 +36,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rb.carlauncher.ui.BootScreen
 import com.rb.carlauncher.ui.BottomNav
-import com.rb.carlauncher.ui.GalaxyBackground
 import com.rb.carlauncher.ui.HomeScreen
 import com.rb.carlauncher.ui.C
 import com.rb.carlauncher.ui.LocalNeon
@@ -161,8 +160,7 @@ fun CarApp(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefaultLaunc
         ) {
 val u = maxHeight.value / 100f
             CompositionLocalProvider(LocalU provides u, LocalNeon provides (vm.theme != ThemeMode.Classic)) {
-                if (vm.theme == ThemeMode.Galaxy) GalaxyBackground(Modifier.fillMaxSize(), dim = vm.tab != Tab.Home, speed = vm.speedKmh)
-                val full = vm.tab == Tab.Home && vm.theme in listOf(ThemeMode.Hud, ThemeMode.Race, ThemeMode.Holo)
+                val full = vm.tab == Tab.Home && vm.theme in listOf(ThemeMode.Hud, ThemeMode.Holo)
                 if (full) HomeScreen(vm)
                 else Column(
                     Modifier

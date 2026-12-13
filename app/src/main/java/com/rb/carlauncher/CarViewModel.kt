@@ -439,7 +439,7 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         } else if (now - lastGpsTime < 15000) {
             return
         }
-        val p = GeoPoint(l.latitude, l.longitude)
+        val p = GeoPoint(l.latitude, l.longitude, l.altitude)
         location = p
         if (isGps) {
             val prevFix = lastGpsLoc

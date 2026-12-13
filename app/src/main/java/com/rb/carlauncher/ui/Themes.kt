@@ -71,7 +71,8 @@ private val NeedleRed = Color(0xFFE5202E)
 @Composable
 fun ThemedHome(vm: CarViewModel) {
     val st = rememberDash(vm)
-    val act = remember(vm) { dashActions(vm) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val act = remember(vm) { dashActions(vm, ctx) }
     val phase = rememberRoadPhase(vm.speedKmh)
     when (vm.theme) {
         ThemeMode.Hud -> TunnelScreen(st, act, phase, Modifier.fillMaxSize())

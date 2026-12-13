@@ -1,0 +1,5 @@
+exec(open('/tmp/tn/preview2.py').read())
+exec(open('/tmp/tn/render_rest.py').read())
+v=dict(playing=True,lvlL=0.68,lvlR=0.55,vol=0.6,bearing=35,alt=320,bt='conn',wifi='on',title='Blinding Lights',artist='The Weeknd')
+render2(v,None)
+render(dict(speed='62',road='Chapman Ave',nav='Navigation',d1='WED,',d2='DEC 16',t='9:05',ap='PM',temp='27°C',city='Koronadal',trip1='00:32',trip2='12.40 Km',g=['61%','33°C','23%'],kmh=62),'/tmp/tn/Neon_Tunnel_preview_v2.png')

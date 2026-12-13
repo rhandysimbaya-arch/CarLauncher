@@ -87,7 +87,14 @@ class DashState(
     val temp: Float = Float.NaN,
     val batteryPct: Int = 0,
     val batteryTemp: Float = Float.NaN,
-    val city: String = ""
+    val city: String = "",
+    val volFrac: Float = 0.5f,
+    val btOn: Boolean = false,
+    val btConn: Boolean = false,
+    val wifiOn: Boolean = false,
+    val wifiConn: Boolean = false,
+    val title: String = "",
+    val artist: String = ""
 )
 
 class DashActions(
@@ -97,7 +104,10 @@ class DashActions(
     val next: () -> Unit = {},
     val volUp: () -> Unit = {},
     val volDown: () -> Unit = {},
-    val nextTheme: () -> Unit = {}
+    val nextTheme: () -> Unit = {},
+    val setVolume: (Float) -> Unit = {},
+    val btSettings: () -> Unit = {},
+    val wifiSettings: () -> Unit = {}
 )
 
 class Fonts(val mich: Typeface, val cond: Typeface, val sans: Typeface)
@@ -182,6 +192,7 @@ fun DesignCanvas(
     refH: Float,
     modifier: Modifier = Modifier,
     hits: (w: Float) -> List<Pair<Rect, () -> Unit>> = { emptyList() },
+    onPoint: ((Offset, Float) -> Boolean)? = null,
     content: @Composable (s: Float, w: Float) -> Unit,
     draw: DrawScope.(w: Float) -> Unit
 ) {
@@ -194,9 +205,14 @@ fun DesignCanvas(
         val hitList = remember(w) { hits(w) }
         val cur = rememberUpdatedState(hitList)
         Canvas(
-            Modifier.fillMaxSize().pointerInput(s) {
+            Modifier.fillMaxSize().pointerInput(s, w) {
+                if (onPoint != null) androidx.compose.foundation.gestures.detectDragGestures { ch, _ ->
+                    onPoint(Offset(ch.position.x / s, ch.position.y / s), w)
+                }
+            }.pointerInput(s) {
                 detectTapGestures { o ->
                     val p = Offset(o.x / s, o.y / s)
+                    if (onPoint?.invoke(p, w) == true) return@detectTapGestures
                     cur.value.firstOrNull { it.first.contains(p) }?.second?.invoke()
                 }
             }
@@ -230,7 +246,7 @@ fun rememberDash(vm: CarViewModel): DashState {
     }
     // outdoor temperature (Open-Meteo, no key) and town name, refreshed every 15 min
     val lat = vm.location?.latitude; val lon = vm.location?.longitude
-    val wx by produceState(Pair(Float.NaN, ""), lat != null) {
+    val wx by produceState(Pair(Float.NaN, ""), lat?.let { Math.round(it * 20) }, lon?.let { Math.round(it * 20) }) {
         while (lat != null && lon != null) {
             value = withContext(Dispatchers.IO) {
                 val t = try {
@@ -249,6 +265,15 @@ fun rememberDash(vm: CarViewModel): DashState {
             delay(15 * 60_000L)
         }
     }
+    val radios by produceState(Pair(false, false)) {
+        while (true) {
+            value = Pair(
+                try { @Suppress("DEPRECATION") android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true } catch (_: Throwable) { false },
+                try { (ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled } catch (_: Throwable) { false }
+            )
+            delay(2000)
+        }
+    }
     val nav = vm.nav
     val step = nav?.steps?.getOrNull(nav.stepIndex)
     return DashState(
@@ -258,14 +283,24 @@ fun rememberDash(vm: CarViewModel): DashState {
         turnDeg = step?.let { arrowAngle(it) }, playing = vm.media.playing, spectrum = vm.spectrum,
         temp = if (wx.first.isNaN()) vm.ambientTemp else wx.first, city = wx.second, batteryPct = vm.batteryPct, batteryTemp = vm.batteryTemp,
         nowMs = now, ramFrac = sys.first, storageFrac = sys.second, sdk = android.os.Build.VERSION.SDK_INT,
-        gps = vm.location != null, batteryFrac = 0.8f
+        gps = vm.location != null, batteryFrac = 0.8f,
+        volFrac = vm.volume.toFloat() / vm.volumeMax, btOn = radios.first || vm.btName != null, btConn = vm.btName != null,
+        wifiOn = radios.second || vm.wifiConnected, wifiConn = vm.wifiConnected,
+        title = vm.media.title, artist = vm.media.artist
     )
 }
 
-fun dashActions(vm: CarViewModel) = DashActions(
+fun dashActions(vm: CarViewModel, ctx: Context) = DashActions(
     tab = { vm.tab = it }, prev = { vm.previous() }, playPause = { vm.playPause() }, next = { vm.next() },
     volUp = { vm.changeVolume(vm.volume + 1) }, volDown = { vm.changeVolume(vm.volume - 1) },
-    nextTheme = { vm.toggleTheme() }
+    nextTheme = { vm.toggleTheme() },
+    setVolume = { f -> vm.changeVolume(Math.round(f.coerceIn(0f, 1f) * vm.volumeMax)) },
+    btSettings = { openSettings(ctx, android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) },
+    wifiSettings = { openSettings(ctx, android.provider.Settings.ACTION_WIFI_SETTINGS) }
 )
+
+private fun openSettings(ctx: Context, action: String) {
+    try { ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) { }
+}
 
 fun cal(ms: Long): Calendar = Calendar.getInstance().apply { timeInMillis = ms }

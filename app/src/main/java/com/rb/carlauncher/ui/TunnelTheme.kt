@@ -2,6 +2,12 @@ package com.rb.carlauncher.ui
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BluetoothConnected
+import androidx.compose.material.icons.filled.BluetoothDisabled
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.remember
@@ -36,11 +42,9 @@ import kotlin.math.sin
 // Sizes / baselines / widths were fitted against the picture, design space 1672 x 941.
 private class TSpec(val size: Float, val x: Float, val base: Float, val sx: Float, val color: Long, val stroke: Float = 0f)
 
-private val TOP = TSpec(47.6f, 842f, 67.5f, 0.84f, 0xFFF6F8F8, 1.3f)
 private val SPEED = TSpec(80.6f, 837.5f, 231.5f, 0.885f, 0xFFF8F9F9, 1.6f)
 private val ROAD = TSpec(32.6f, 838.5f, 304.5f, 1.053f, 0xFFF9FAFB)
 private val NAV = TSpec(21.6f, 839.5f, 337.5f, 0.962f, 0xFFF5F9FB)
-private val DAY = TSpec(18.6f, 0f, 101.5f, 0.877f, 0xFFE1E9EF)
 private val DATEB = TSpec(40f, 1273f, 248.5f, 1.124f, 0xFF01AEF5)
 private val DATEW = TSpec(38.8f, 1392f, 250.5f, 1.075f, 0xFFF9FAFB)
 private val BIG = TSpec(116.2f, 1204f, 360.5f, 1.136f, 0xFFF6F9FD)
@@ -66,6 +70,30 @@ private fun DrawScope.t(s: String, sp: TSpec, tf: Typeface, x: Float = sp.x, cen
     return w
 }
 
+private val rPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+/** Text centred on (x, y), rotated rot degrees, skew < 0 leans right. */
+private fun DrawScope.rt(s: String, x: Float, y: Float, size: Float, rot: Float, tf: Typeface, color: Long, skew: Float = 0f) {
+    rPaint.typeface = tf; rPaint.textSize = size; rPaint.textSkewX = skew; rPaint.textAlign = Paint.Align.CENTER
+    rPaint.color = Color(color).toArgb()
+    val fm = rPaint.fontMetrics
+    drawIntoCanvas { c ->
+        val n = c.nativeCanvas; n.save(); n.rotate(rot, x, y); n.drawText(s, x, y - (fm.ascent + fm.descent) / 2, rPaint); n.restore()
+    }
+}
+
+/** plain left/centre text with optional letter spacing (em) */
+private fun DrawScope.pt(s: String, x: Float, base: Float, size: Float, tf: Typeface, color: Long, spacing: Float = 0f) {
+    rPaint.typeface = tf; rPaint.textSize = size; rPaint.textSkewX = 0f; rPaint.textAlign = Paint.Align.CENTER
+    rPaint.letterSpacing = spacing; rPaint.color = Color(color).toArgb()
+    drawIntoCanvas { it.nativeCanvas.drawText(s, x, base, rPaint) }
+    rPaint.letterSpacing = 0f
+}
+
+// speed needle hub and the (off-centre) ring the dial numbers sit on in the picture
+private val HUB = Offset(302f, 360f)
+private const val RC_X = 291.25f; private const val RC_Y = 356.1f; private const val RC_R = 212.5f
+private const val VOL_L0 = 261f; private const val VOL_R1 = 1411f; private const val VOL_PITCH = 22.4f
+
 private class TFonts(val mich: Typeface, val exoB: Typeface, val exo: Typeface, val robM: Typeface, val robB: Typeface)
 
 @Composable
@@ -75,9 +103,30 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         fun f(id: Int) = ResourcesCompat.getFont(ctx, id) ?: Typeface.DEFAULT
         TFonts(f(R.font.michroma), f(R.font.exo_bold_italic), f(R.font.exo_italic), f(R.font.roboto_medium), f(R.font.roboto_bold))
     }
+    val btP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Bluetooth)
+    val btCP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.BluetoothConnected)
+    val btOffP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.BluetoothDisabled)
+    val wifiP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Wifi)
+    val wifiOffP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.WifiOff)
+    // long titles scroll; the frame clock only runs while they do
+    val titleW = remember(st.title, tf) { rPaint.typeface = tf.robB; rPaint.textSize = 28f; rPaint.letterSpacing = 0f; rPaint.measureText(st.title.ifBlank { "No music playing" }) }
+    val scroll = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    if (titleW > 266f) androidx.compose.runtime.LaunchedEffect(st.title) {
+        val t0 = androidx.compose.runtime.withFrameMillis { it }
+        while (true) androidx.compose.runtime.withFrameMillis { scroll.longValue = it - t0 }
+    }
     val bg = ImageBitmap.imageResource(R.drawable.tunnel_bg)
     val car = ImageBitmap.imageResource(R.drawable.car_tunnel)
-    DesignCanvas(941f, modifier, hits = { w -> tunnelHits(w, act) }, content = { _, _ -> }) { w ->
+    val onPoint: (Offset, Float) -> Boolean = { p, w ->
+        val x = p.x - (w - 1672f) / 2f
+        when {
+            p.y !in 42f..78f -> false
+            x in 250f..540f -> { act.setVolume((x - VOL_L0) / (VOL_PITCH * 12)); true }
+            x in 1132f..1422f -> { act.setVolume((VOL_R1 - x) / (VOL_PITCH * 12)); true }
+            else -> false
+        }
+    }
+    DesignCanvas(941f, modifier, hits = { w -> tunnelHits(w, act) }, onPoint = onPoint, content = { _, _ -> }) { w ->
         val dx = (w - 1672f) / 2f
         drawRect(Color.Black, Offset.Zero, Size(w, 941f))
         val k = cal(st.nowMs)
@@ -98,14 +147,80 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             val bob = if (st.speed > 1f) sin(phase.floatValue * 40f) * 0.8f else 0f
             drawImage(car, IntOffset.Zero, IntSize(car.width, car.height), IntOffset(680, (535 + bob).toInt()), IntSize(315, 180), filterQuality = FilterQuality.High)
 
-            // top clock + weekdays
             val h12 = if (k.get(Calendar_HH) == 0) 12 else k.get(Calendar_HH)
-            t("%02d:%02d".format(h12, k.get(Calendar_M)), TOP, tf.mich)
-            val xs = floatArrayOf(684f, 735f, 784.5f, 835f, 883f, 929.5f, 981.5f)
-            val today = (k.get(Calendar_DW) + 5) % 7
-            listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").forEachIndexed { i, d ->
-                if (i == today) drawRoundRect(Color(0xFFF0F5FC), Offset(xs[i] - 24.5f, 84f), Size(49f, 21f), CornerRadius(4f))
-                t(d, DAY, tf.robM, xs[i], color = if (i == today) 0xFF0A1630 else DAY.color)
+            // side bars: music level (left = bass, right = mids); as in the picture when idle
+            if (st.playing && st.spectrum.isNotEmpty()) {
+                fun lvl(from: Int, to: Int): Float {
+                    var m = 0f; for (i in from until minOf(to, st.spectrum.size)) m += st.spectrum[i]
+                    return (m / (to - from) * 1.6f + 0.08f).coerceIn(0f, 1f)
+                }
+                for ((x0, lv) in listOf(14f to lvl(0, 8), 1631f to lvl(8, 20))) {
+                    val dark = 22 - Math.round(lv * 22)
+                    if (dark > 0) drawRect(Color.Black.copy(alpha = 0.84f), Offset(x0, 301f), Size(28f, dark * 19.45f))
+                }
+            }
+            // volume bars (left fills from the left, right from the right)
+            val lit = Math.round(st.volFrac * 12)
+            for (i in 0 until 12) {
+                val f = i / 11f
+                val c = if (i < lit) androidx.compose.ui.graphics.lerp(Color(0xFF00C0FF), Color(0xFF0080F0), f) else Color(0xFF002A58)
+                val xl = VOL_L0 + VOL_PITCH * i
+                drawPath(Path().apply { moveTo(xl - 3f, 52f); lineTo(xl + 17f, 52f); lineTo(xl + 20f, 66f); lineTo(xl, 66f); close() }, c)
+                val xr = VOL_R1 - VOL_PITCH * (i + 1) + 2.4f
+                drawPath(Path().apply { moveTo(xr + 3f, 52f); lineTo(xr + 23f, 52f); lineTo(xr + 20f, 66f); lineTo(xr, 66f); close() }, c)
+            }
+            // Bluetooth / Wi-Fi state
+            val on = Color(0xFF35C8FF); val idle = Color(0xFFC8D0DC); val off = Color(0xFF5F6673)
+            icon(if (st.btConn) btCP else if (st.btOn) btP else btOffP, 671f, 57f, 32f, if (st.btConn) on else if (st.btOn) idle else off)
+            icon(if (st.wifiOn) wifiP else wifiOffP, 1005f, 57f, 32f, if (st.wifiConn) on else if (st.wifiOn) idle else off)
+            // now playing
+            pt("NOW PLAYING", 838f, 45f, 14f, tf.robB, 0xFF01AEF5, 0.16f)
+            val title = st.title.ifBlank { "No music playing" }
+            androidx.compose.ui.graphics.drawscope.clipRect(705f, 50f, 971f, 110f) {
+                if (titleW > 266f) {
+                    val off = (scroll.longValue * 0.04f) % (titleW + 60f)
+                    val x0 = 705f - off + titleW / 2
+                    pt(title, x0, 78f, 28f, tf.robB, 0xFFF9FAFB); pt(title, x0 + titleW + 60f, 78f, 28f, tf.robB, 0xFFF9FAFB)
+                } else pt(title, 838f, 78f, 28f, tf.robB, 0xFFF9FAFB)
+                if (st.artist.isNotBlank()) pt(st.artist, 838f, 102f, 17f, tf.robM, 0xFFA5B6CD)
+            }
+            // dial numbers 0..180 placed where the needle points on the picture's number ring
+            for (v in 0..180 step 10) {
+                val a = Math.toRadians(138.5 + 1.5 * v); val ux = cos(a).toFloat(); val uy = sin(a).toFloat()
+                val dx0 = HUB.x - RC_X; val dy0 = HUB.y - RC_Y
+                val b = dx0 * ux + dy0 * uy; val cc = dx0 * dx0 + dy0 * dy0 - RC_R * RC_R
+                val tt = -b + kotlin.math.sqrt(b * b - cc)
+                val px = HUB.x + tt * ux; val py = HUB.y + tt * uy
+                val th = Math.toDegrees(kotlin.math.atan2((py - RC_Y).toDouble(), (px - RC_X).toDouble())).toFloat()
+                rt(v.toString(), px, py, 17.5f, if (th > 0f && th < 180f) th - 90f else th + 90f, tf.robM, 0xFFECF0F5, -0.2f)
+            }
+            // compass card (turns so N points north)
+            val cc0 = Offset(175f, 365f)
+            androidx.compose.ui.graphics.drawscope.rotate(-st.bearing, cc0) {
+                drawCircle(Color(0xFF78808C), 79f, cc0, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
+                for (i in 0 until 120) {
+                    val maj = i % 15 == 0
+                    drawLine(Color(0xFFE6E8EC), polar(cc0.x, cc0.y, 77f, i * 3f), polar(cc0.x, cc0.y, if (maj) 70f else 73.5f, i * 3f), if (maj) 1.5f else 0.75f)
+                }
+                listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW").forEachIndexed { i, nm ->
+                    val a = -90f + 45f * i; val p = polar(cc0.x, cc0.y, 60f, a)
+                    rt(nm, p.x, p.y, 14f, a + 90f, tf.robB, if (i == 0) 0xFFEB2828 else 0xFFECF0F5)
+                }
+                drawCircle(Color(0xFFC8CDD4), 44f, cc0, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                drawPath(Path().apply { moveTo(cc0.x, cc0.y - 40f); lineTo(cc0.x + 7f, cc0.y); lineTo(cc0.x - 7f, cc0.y); close() }, Color(0xFF286EFF))
+                drawPath(Path().apply { moveTo(cc0.x, cc0.y + 40f); lineTo(cc0.x + 7f, cc0.y); lineTo(cc0.x - 7f, cc0.y); close() }, Color(0xFFEB1E1E))
+                drawCircle(Color(0xFF14181E), 5f, cc0); drawCircle(Color(0xFFDCE1E6), 5f, cc0, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+            }
+            // ALT needle: one turn per 1000 m, 0 m points right like the picture
+            val ah = Offset(420.5f, 360.5f)
+            androidx.compose.ui.graphics.drawscope.rotate(st.altitude / 1000f * 360f, ah) {
+                val gold = Color(0xFFF4AA16)
+                drawPath(Path().apply {
+                    moveTo(ah.x + 10f, ah.y - 4.5f); lineTo(ah.x + 40f, ah.y - 4.5f); lineTo(ah.x + 66f, ah.y - 1.2f)
+                    lineTo(ah.x + 66f, ah.y + 1.2f); lineTo(ah.x + 40f, ah.y + 4.5f); lineTo(ah.x + 10f, ah.y + 4.5f); close()
+                }, gold)
+                drawCircle(gold, 10f, ah, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
+                drawCircle(Color(0xFF080A0E), 8f, ah)
             }
             // centre readout
             t("${st.speed.toInt()}", SPEED, tf.mich)
@@ -165,7 +280,8 @@ fun tunnelHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {
     return listOf(
         r(115f, 60f, 45f) to a.volDown, r(195f, 60f, 35f) to a.volDown,
         r(1475f, 60f, 40f) to a.volUp, r(1555f, 60f, 40f) to a.volUp,
-        r(671f, 52f, 38f) to { a.tab(Tab.Maps) }, r(1005f, 52f, 38f) to { a.tab(Tab.Sound) },
+        r(671f, 57f, 38f) to a.btSettings, r(1005f, 57f, 38f) to a.wifiSettings,
+        Rect(705f + dx, 25f, 971f + dx, 110f) to { a.tab(Tab.Music) },
         r(593f, 858f, 40f) to { a.tab(Tab.Music) }, r(700f, 858f, 40f) to a.prev,
         r(836f, 858f, 50f) to a.playPause, r(972f, 858f, 40f) to a.next, r(1080f, 858f, 40f) to a.nextTheme,
         r(1302f, 858f, 40f) to { a.tab(Tab.Maps) }, r(1402f, 858f, 40f) to { a.tab(Tab.Sound) },

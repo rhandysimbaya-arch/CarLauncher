@@ -146,9 +146,16 @@ fun DrawScope.txt(
     }
 }
 
-fun DrawScope.icon(p: Painter, cx: Float, cy: Float, sz: Float, tint: Color) {
-    translate(cx - sz / 2, cy - sz / 2) {
-        with(p) { draw(Size(sz, sz), 1f, ColorFilter.tint(tint)) }
+/** Set by DesignCanvas: lets icons rasterise at real pixel size instead of being upscaled (blurry). */
+var drawScaleK = 1f
+
+fun DrawScope.icon(p: Painter, cx: Float, cy: Float, sz0: Float, tint: Color) {
+    val k = drawScaleK
+    val sz = sz0 * 1.25f * k
+    scale(1f / k, 1f / k, Offset(cx, cy)) {
+        translate(cx - sz / 2, cy - sz / 2) {
+            with(p) { draw(Size(sz, sz), 1f, ColorFilter.tint(tint)) }
+        }
     }
 }
 
@@ -185,6 +192,7 @@ fun DesignCanvas(
                 }
             }
         ) {
+            drawScaleK = s
             scale(s, s, Offset.Zero) { draw(w) }
         }
         content(s, w)

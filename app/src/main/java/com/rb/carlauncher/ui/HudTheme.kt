@@ -232,7 +232,7 @@ private fun DrawScope.hudCenter(st: DashState, phase: Float, f: Fonts, car: Imag
         drawCircle(Color(0xFFFF9A1F).copy(alpha = 0.3f + 0.7f * s), 0.8f + 2.2f * s, Offset(x, y))
     }
     // the car (copied from the reference)
-    translate(253f - 31f, 196f) { scale(62f / car.width, 62f / car.width, Offset.Zero) { drawImage(car, filterQuality = FilterQuality.High) } }
+    translate(253f - 48f, 212f) { scale(96f / car.width, 96f / car.width, Offset.Zero) { drawImage(car, filterQuality = FilterQuality.High) } }
 }
 
 private fun DrawScope.hudClock(st: DashState, f: Fonts) {
@@ -369,7 +369,7 @@ fun hudHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {
 fun HudScreen(st: DashState, act: DashActions, phase: MutableFloatState, modifier: Modifier = Modifier) {
     val f = rememberFonts()
     val ic = rememberIcons()
-    val car = ImageBitmap.imageResource(R.drawable.car_dark)
+    val car = ImageBitmap.imageResource(R.drawable.car_red)
     DesignCanvas(296f, modifier, hits = { w -> hudHits(w, act) }, content = { _, _ -> }) { w ->
         val dx = (w - 505f) / 2f
         drawRect(Color.Black, Offset.Zero, Size(w, 296f))
@@ -411,15 +411,15 @@ fun HudScreen(st: DashState, act: DashActions, phase: MutableFloatState, modifie
             hudCenter(st, phase.floatValue, f, car)
             val k = cal(st.nowMs)
             val hh = if (k.get(Calendar_HH) == 0) 12 else k.get(Calendar_HH)
-            txt("%02d:%02d".format(hh, k.get(Calendar_M)), 254f, 23f, 16f, Color.White, f.mich)
+            txt("%02d:%02d".format(hh, k.get(Calendar_M)), 254f, 20f, 16f, Color.White, f.mich)
             val today = (k.get(Calendar_DW) + 5) % 7
             listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN").forEachIndexed { i, d ->
                 val x = 210.2f + 14.4f * i
-                if (i == today) drawRoundRect(Color(0xFFE8E8E8), Offset(x - 7.6f, 37.5f), Size(15.2f, 7f), CornerRadius(1f))
-                txt(d, x, 41f, 5.2f, if (i == today) Color(0xFF1A1A1A) else Color(0xFF8E8E8E), f.sans)
+                if (i == today) drawRoundRect(Color(0xFFE8E8E8), Offset(x - 7.6f, 30.5f), Size(15.2f, 7f), CornerRadius(1f))
+                txt(d, x, 34f, 5.2f, if (i == today) Color(0xFF1A1A1A) else Color(0xFF8E8E8E), f.sans)
             }
-            icon(ic.map, 194f, 23f, 11f, Color(0xFFD0D0D0))
-            icon(ic.signal, 311f, 23f, 10f, Color(0xFFD0D0D0))
+            icon(ic.map, 194f, 21f, 11f, Color(0xFFD0D0D0))
+            icon(ic.signal, 311f, 21f, 10f, Color(0xFFD0D0D0))
             // bottom controls
             icon(ic.music, 182f, 275f, 13f, Color(0xFFCFCFCF))
             icon(ic.prev, 211f, 275f, 14f, Color(0xFFCFCFCF))

@@ -123,7 +123,7 @@ fun GalaxyHome(vm: CarViewModel) {
                 )
                 Text("KM/H", color = C.Cyan, fontSize = su(3.6f), letterSpacing = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp))
             }
-            Canvas(Modifier.size(du(30f), du(22f))) { drawCar3D(size.width, size.height) }
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.rb.carlauncher.R.drawable.car_gal), null, Modifier.size(du(34f), du(24f)), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         }
         Column(Modifier.weight(0.3f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(Icons.Filled.Cloud, null, tint = Color(0xFFBFD0FF), modifier = Modifier.size(du(20f)))

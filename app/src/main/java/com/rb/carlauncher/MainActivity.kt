@@ -162,7 +162,9 @@ fun CarApp(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefaultLaunc
 val u = maxHeight.value / 100f
             CompositionLocalProvider(LocalU provides u, LocalNeon provides (vm.theme != ThemeMode.Classic)) {
                 if (vm.theme == ThemeMode.Galaxy) GalaxyBackground(Modifier.fillMaxSize(), dim = vm.tab != Tab.Home, speed = vm.speedKmh)
-                Column(
+                val full = vm.tab == Tab.Home && vm.theme in listOf(ThemeMode.Hud, ThemeMode.Race, ThemeMode.Holo)
+                if (full) HomeScreen(vm)
+                else Column(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = du(1.5f), vertical = du(1.2f))

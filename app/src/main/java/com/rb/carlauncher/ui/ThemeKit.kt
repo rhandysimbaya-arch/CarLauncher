@@ -1,0 +1,232 @@
+package com.rb.carlauncher.ui
+
+import android.app.ActivityManager
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.os.Environment
+import android.os.StatFs
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PauseCircleOutline
+import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SignalCellularAlt
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.content.res.ResourcesCompat
+import com.rb.carlauncher.CarViewModel
+import com.rb.carlauncher.R
+import com.rb.carlauncher.Tab
+import com.rb.carlauncher.arrowAngle
+import com.rb.carlauncher.formatDist
+import kotlinx.coroutines.delay
+import java.util.Calendar
+
+/** Everything the skeuomorphic themes show, as plain values so they can be previewed without a ViewModel. */
+class DashState(
+    val speed: Float = 0f,
+    val bearing: Float = 0f,
+    val altitude: Float = 0f,
+    val tripKm: Double = 0.0,
+    val tripMs: Long = 0L,
+    val road: String = "",
+    val addr: String = "",
+    val turnDeg: Float? = null,
+    val playing: Boolean = false,
+    val spectrum: FloatArray = FloatArray(0),
+    val nowMs: Long = System.currentTimeMillis(),
+    val ramFrac: Float = 0.5f,
+    val storageFrac: Float = 0.5f,
+    val sdk: Int = 34,
+    val gps: Boolean = true,
+    val batteryFrac: Float = 0.8f
+)
+
+class DashActions(
+    val tab: (Tab) -> Unit = {},
+    val prev: () -> Unit = {},
+    val playPause: () -> Unit = {},
+    val next: () -> Unit = {},
+    val volUp: () -> Unit = {},
+    val volDown: () -> Unit = {},
+    val nextTheme: () -> Unit = {}
+)
+
+class Fonts(val mich: Typeface, val cond: Typeface, val sans: Typeface)
+
+@Composable
+fun rememberFonts(): Fonts {
+    val ctx = LocalContext.current
+    return remember {
+        Fonts(
+            ResourcesCompat.getFont(ctx, R.font.michroma) ?: Typeface.DEFAULT_BOLD,
+            Typeface.create("sans-serif-condensed", Typeface.BOLD),
+            Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        )
+    }
+}
+
+class IconSet(
+    val music: Painter, val prev: Painter, val next: Painter, val pause: Painter, val play: Painter, val repeat: Painter,
+    val camera: Painter, val mic: Painter, val gear: Painter, val grid: Painter, val map: Painter, val signal: Painter,
+    val sync: Painter, val sun: Painter, val car: Painter, val contrast: Painter, val chip: Painter, val disk: Painter, val android: Painter
+)
+
+@Composable
+fun rememberIcons() = IconSet(
+    rememberVectorPainter(Icons.Outlined.MusicNote), rememberVectorPainter(Icons.Outlined.SkipPrevious),
+    rememberVectorPainter(Icons.Outlined.SkipNext), rememberVectorPainter(Icons.Outlined.PauseCircleOutline),
+    rememberVectorPainter(Icons.Outlined.PlayCircleOutline), rememberVectorPainter(Icons.Outlined.Repeat),
+    rememberVectorPainter(Icons.Outlined.CameraAlt), rememberVectorPainter(Icons.Outlined.Mic),
+    rememberVectorPainter(Icons.Outlined.Settings), rememberVectorPainter(Icons.Outlined.Apps),
+    rememberVectorPainter(Icons.Outlined.Map), rememberVectorPainter(Icons.Outlined.SignalCellularAlt),
+    rememberVectorPainter(Icons.Outlined.Sync), rememberVectorPainter(Icons.Outlined.WbSunny),
+    rememberVectorPainter(Icons.Outlined.DirectionsCar), rememberVectorPainter(Icons.Outlined.Contrast),
+    rememberVectorPainter(Icons.Outlined.Memory), rememberVectorPainter(Icons.Outlined.Storage),
+    rememberVectorPainter(Icons.Outlined.Android)
+)
+
+// ---------------------------------------------------------------------------------------------
+// drawing helpers (all in "design units": the theme is drawn at reference-image size and scaled)
+// ---------------------------------------------------------------------------------------------
+private val tp = Paint(Paint.ANTI_ALIAS_FLAG)
+
+/** Text centred on (x, y). rot in degrees, skew < 0 leans right (italic). */
+fun DrawScope.txt(
+    s: String, x: Float, y: Float, size: Float, color: Color, tf: Typeface,
+    align: Paint.Align = Paint.Align.CENTER, skew: Float = 0f, rot: Float = 0f
+) {
+    drawIntoCanvas { c ->
+        tp.typeface = tf; tp.textSize = size; tp.color = color.toArgb(); tp.textAlign = align; tp.textSkewX = skew
+        val n = c.nativeCanvas
+        val by = y + size * 0.35f
+        if (rot != 0f) {
+            n.save(); n.rotate(rot, x, y); n.drawText(s, x, by, tp); n.restore()
+        } else n.drawText(s, x, by, tp)
+    }
+}
+
+fun DrawScope.icon(p: Painter, cx: Float, cy: Float, sz: Float, tint: Color) {
+    translate(cx - sz / 2, cy - sz / 2) {
+        with(p) { draw(Size(sz, sz), 1f, ColorFilter.tint(tint)) }
+    }
+}
+
+fun polar(cx: Float, cy: Float, r: Float, deg: Float): Offset {
+    val a = Math.toRadians(deg.toDouble())
+    return Offset(cx + r * kotlin.math.cos(a).toFloat(), cy + r * kotlin.math.sin(a).toFloat())
+}
+
+/**
+ * Hosts a theme: draws at the reference size (refW x refH) scaled to the screen height; extra width is given to the
+ * layout through [layout]. Taps are mapped back to design units and matched against [hits].
+ */
+@Composable
+fun DesignCanvas(
+    refH: Float,
+    modifier: Modifier = Modifier,
+    hits: (w: Float) -> List<Pair<Rect, () -> Unit>> = { emptyList() },
+    content: @Composable (s: Float, w: Float) -> Unit,
+    draw: DrawScope.(w: Float) -> Unit
+) {
+    BoxWithConstraints(modifier) {
+        val d = LocalDensity.current
+        val hPx = with(d) { maxHeight.toPx() }
+        val wPx = with(d) { maxWidth.toPx() }
+        val s = hPx / refH
+        val w = wPx / s
+        val hitList = remember(w) { hits(w) }
+        val cur = rememberUpdatedState(hitList)
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(s) {
+                detectTapGestures { o ->
+                    val p = Offset(o.x / s, o.y / s)
+                    cur.value.firstOrNull { it.first.contains(p) }?.second?.invoke()
+                }
+            }
+        ) {
+            scale(s, s, Offset.Zero) { draw(w) }
+        }
+        content(s, w)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// state from the view model
+// ---------------------------------------------------------------------------------------------
+@Composable
+fun rememberDash(vm: CarViewModel): DashState {
+    val ctx = LocalContext.current
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) { value = System.currentTimeMillis(); delay(1000) }
+    }
+    val sys by produceState(Pair(0.5f, 0.5f)) {
+        while (true) {
+            value = try {
+                val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
+                val st = StatFs(Environment.getDataDirectory().path)
+                Pair(mi.availMem.toFloat() / mi.totalMem.coerceAtLeast(1), st.availableBytes.toFloat() / st.totalBytes.coerceAtLeast(1))
+            } catch (_: Throwable) { Pair(0.5f, 0.5f) }
+            delay(5000)
+        }
+    }
+    val nav = vm.nav
+    val step = nav?.steps?.getOrNull(nav.stepIndex)
+    return DashState(
+        speed = vm.speedKmh, bearing = vm.bearing, altitude = (vm.location?.altitude ?: 0.0).toFloat(),
+        tripKm = vm.tripKm, tripMs = vm.tripMs, road = vm.roadName,
+        addr = if (nav != null && step != null) formatDist(nav.distToNext) else "",
+        turnDeg = step?.let { arrowAngle(it) }, playing = vm.media.playing, spectrum = vm.spectrum,
+        nowMs = now, ramFrac = sys.first, storageFrac = sys.second, sdk = android.os.Build.VERSION.SDK_INT,
+        gps = vm.location != null, batteryFrac = 0.8f
+    )
+}
+
+fun dashActions(vm: CarViewModel) = DashActions(
+    tab = { vm.tab = it }, prev = { vm.previous() }, playPause = { vm.playPause() }, next = { vm.next() },
+    volUp = { vm.changeVolume(vm.volume + 1) }, volDown = { vm.changeVolume(vm.volume - 1) },
+    nextTheme = { vm.toggleTheme() }
+)
+
+fun cal(ms: Long): Calendar = Calendar.getInstance().apply { timeInMillis = ms }

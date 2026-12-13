@@ -62,6 +62,8 @@ import com.rb.carlauncher.Tab
 import com.rb.carlauncher.arrowAngle
 import com.rb.carlauncher.formatDist
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 /** Everything the skeuomorphic themes show, as plain values so they can be previewed without a ViewModel. */
@@ -84,7 +86,8 @@ class DashState(
     val batteryFrac: Float = 0.8f,
     val temp: Float = Float.NaN,
     val batteryPct: Int = 0,
-    val batteryTemp: Float = Float.NaN
+    val batteryTemp: Float = Float.NaN,
+    val city: String = ""
 )
 
 class DashActions(
@@ -225,6 +228,27 @@ fun rememberDash(vm: CarViewModel): DashState {
             delay(5000)
         }
     }
+    // outdoor temperature (Open-Meteo, no key) and town name, refreshed every 15 min
+    val lat = vm.location?.latitude; val lon = vm.location?.longitude
+    val wx by produceState(Pair(Float.NaN, ""), lat != null) {
+        while (lat != null && lon != null) {
+            value = withContext(Dispatchers.IO) {
+                val t = try {
+                    val c = java.net.URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m")
+                        .openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 8000; c.readTimeout = 8000
+                    val body = c.inputStream.bufferedReader().use { it.readText() }
+                    org.json.JSONObject(body).getJSONObject("current").getDouble("temperature_2m").toFloat()
+                } catch (_: Throwable) { value.first }
+                val town = try {
+                    @Suppress("DEPRECATION")
+                    android.location.Geocoder(ctx).getFromLocation(lat, lon, 1)?.firstOrNull()?.locality ?: value.second
+                } catch (_: Throwable) { value.second }
+                Pair(t, town)
+            }
+            delay(15 * 60_000L)
+        }
+    }
     val nav = vm.nav
     val step = nav?.steps?.getOrNull(nav.stepIndex)
     return DashState(
@@ -232,7 +256,7 @@ fun rememberDash(vm: CarViewModel): DashState {
         tripKm = vm.tripKm, tripMs = vm.tripMs, road = vm.roadName,
         addr = if (nav != null && step != null) formatDist(nav.distToNext) else "",
         turnDeg = step?.let { arrowAngle(it) }, playing = vm.media.playing, spectrum = vm.spectrum,
-        temp = vm.ambientTemp, batteryPct = vm.batteryPct, batteryTemp = vm.batteryTemp,
+        temp = if (wx.first.isNaN()) vm.ambientTemp else wx.first, city = wx.second, batteryPct = vm.batteryPct, batteryTemp = vm.batteryTemp,
         nowMs = now, ramFrac = sys.first, storageFrac = sys.second, sdk = android.os.Build.VERSION.SDK_INT,
         gps = vm.location != null, batteryFrac = 0.8f
     )

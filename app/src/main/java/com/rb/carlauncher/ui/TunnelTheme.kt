@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -80,7 +81,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         val dx = (w - 1672f) / 2f
         drawRect(Color.Black, Offset.Zero, Size(w, 941f))
         val k = cal(st.nowMs)
-        androidx.compose.ui.graphics.drawscope.translate(dx, 0f) {
+        translate(dx, 0f) {
             fun pic() = drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), filterQuality = FilterQuality.High)
             pic()
             // driving: the tunnel flows toward the camera (seamless 2x zoom loop); at rest it is the picture itself

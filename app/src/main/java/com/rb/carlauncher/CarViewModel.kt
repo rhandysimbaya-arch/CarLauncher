@@ -397,7 +397,7 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setTheme(t: ThemeMode) {
+    fun chooseTheme(t: ThemeMode) {
         theme = t
         prefs.edit().putString("theme", t.name.lowercase()).apply()
     }

@@ -532,7 +532,7 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
                                 Modifier
                                     .clip(RoundedCornerShape(50))
                                     .background(if (vm.theme == t) C.Blue else Color(0xFF14204F))
-                                    .clickable { vm.setTheme(t) }
+                                    .clickable { vm.chooseTheme(t) }
                                     .padding(horizontal = du(2.4f), vertical = du(1.2f))
                             ) { Text(t.label, color = Color.White, fontSize = su(3f), maxLines = 1) }
                         }

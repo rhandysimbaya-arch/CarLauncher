@@ -519,7 +519,7 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
                 ) { onSetDefaultLauncher() }
             }
             item {
-                SettingRow("Theme", if (vm.theme == ThemeMode.Neon) "Neon Drive (tap for Classic)" else "Classic (tap for Neon Drive)") {
+                SettingRow("Theme", when (vm.theme) { ThemeMode.Neon -> "Neon Drive"; ThemeMode.Classic -> "Classic"; ThemeMode.Galaxy -> "Galaxy Road" } + " (tap to change)") {
                     vm.toggleTheme()
                 }
             }

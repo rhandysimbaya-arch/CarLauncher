@@ -86,7 +86,7 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
     var bootActive by mutableStateOf(prefs.getBoolean("bootAnim", true))
         private set
 
-    var theme by mutableStateOf(if (prefs.getString("theme", "neon") == "classic") ThemeMode.Classic else ThemeMode.Neon)
+    var theme by mutableStateOf(ThemeMode.values().firstOrNull { it.name.lowercase() == prefs.getString("theme", "neon") } ?: ThemeMode.Neon)
         private set
 
     var speedKmh by mutableFloatStateOf(0f)
@@ -398,8 +398,8 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleTheme() {
-        theme = if (theme == ThemeMode.Neon) ThemeMode.Classic else ThemeMode.Neon
-        prefs.edit().putString("theme", if (theme == ThemeMode.Neon) "neon" else "classic").apply()
+        theme = ThemeMode.values()[(theme.ordinal + 1) % ThemeMode.values().size]
+        prefs.edit().putString("theme", theme.name.lowercase()).apply()
     }
 
     // ---- location, speed & trip --------------------------------------------------------------

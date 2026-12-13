@@ -257,6 +257,10 @@ fun HomeScreen(vm: CarViewModel) {
         NeonHome(vm)
         return
     }
+    if (vm.theme == ThemeMode.Galaxy) {
+        GalaxyHome(vm)
+        return
+    }
     Row(
         Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(du(1.8f))

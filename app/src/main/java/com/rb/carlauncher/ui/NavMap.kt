@@ -245,7 +245,7 @@ fun NavMap(
     }
 }
 
-private fun DrawScope.drawCar(w: Float, h: Float) {
+internal fun DrawScope.drawCar(w: Float, h: Float) {
     val bx = w * 0.12f
     val bw = w * 0.76f
     drawRoundRect(Color.Black.copy(alpha = 0.3f), Offset(bx + w * 0.05f, h * 0.05f), Size(bw, h * 0.92f), CornerRadius(bw * 0.4f))

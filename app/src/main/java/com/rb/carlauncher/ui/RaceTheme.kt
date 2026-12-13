@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -211,8 +212,8 @@ fun RaceScreen(st: DashState, act: DashActions, phase: MutableFloatState, map: @
 }
 
 
-private inline fun DrawScope.clipPathCarbon(p: Path, block: DrawScope.() -> Unit) {
-    androidx.compose.ui.graphics.drawscope.clipPath(p) { block() }
+private fun DrawScope.clipPathCarbon(p: Path, block: DrawScope.() -> Unit) {
+    clipPath(p) { block() }
 }
 
 fun raceHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {

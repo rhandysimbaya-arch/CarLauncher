@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -327,7 +330,7 @@ private fun DrawScope.miniGauge(cx: Float, cy: Float, label: String, frac: Float
 
 private val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 private fun DrawScope.drawIntoCanvasText(s: String, path: Path, f: Fonts) {
-    androidx.compose.ui.graphics.drawscope.drawIntoCanvas { c ->
+    drawIntoCanvas { c ->
         pathPaint.typeface = f.sans; pathPaint.textSize = 3.1f; pathPaint.color = 0xFFA0A0A0.toInt(); pathPaint.textAlign = Paint.Align.CENTER
         c.nativeCanvas.drawTextOnPath(s, path.asAndroidPath(), 0f, 0f, pathPaint)
     }

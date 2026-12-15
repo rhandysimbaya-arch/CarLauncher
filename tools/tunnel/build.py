@@ -30,6 +30,15 @@ mask|=band&(a.min(2)>95)
 # ALT gold needle
 gold=(a[...,0]>150)&(a[...,1]>90)&(a[...,2]<110)&(xx>400)&(xx<492)&(yy>340)&(yy<382)
 mask|=gold
+# trip-computer gauges: old labels, icons and values (keep bezel, ticks, red arc)
+for gx in (1298.5,1433.5,1565.0):
+    gr=np.hypot(xx-gx,yy-672.5); ga=(np.degrees(np.arctan2(yy-672.5,xx-gx))+360)%360
+    wht=(a.min(2)>120)
+    mask|=wht&(((gr<43))|((gr<57)&(ga>212)&(ga<328))|((gr<53)&(ga>62)&(ga<118)))
+# speed graph: the green/blue bar on the 50 line and the dots
+grn=(a[...,1]>150)&(a[...,0]<120)
+blu=(a[...,2]>110)&(a[...,0]<60)
+mask|=((grn|blu)&(xx>=90)&(xx<=478)&(yy>=686)&(yy<=702))|(grn&(xx>300)&(xx<440)&(yy>704)&(yy<754))
 mask=ndi.binary_dilation(mask,iterations=3)
 # needle: rotated rectangle around the needle at 136 deg
 hub=np.array([302.,360.]); ang=np.radians(138.3); u=np.array([np.cos(ang),np.sin(ang)]); n=np.array([-u[1],u[0]])

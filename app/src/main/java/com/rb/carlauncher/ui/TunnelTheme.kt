@@ -150,7 +150,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             // driving: the tunnel flows toward the camera (seamless 2x zoom loop); at rest it is the picture itself
             if (st.speed > 1f) {
                 val p = phase.floatValue
-                val road = Path().apply { moveTo(560f, 420f); lineTo(1120f, 420f); lineTo(1265f, 815f); lineTo(430f, 815f); close() }
+                val road = Path().apply { moveTo(560f, 420f); lineTo(1120f, 420f); lineTo(1262f, 806f); lineTo(433f, 806f); close() }
                 val vp = Offset(838f, 548f)
                 clipPath(road) {
                     scale(2f.pow(p), 2f.pow(p), vp) { clipPath(road) { pic() } }

@@ -96,7 +96,10 @@ class DashState(
     val wifiConn: Boolean = false,
     val title: String = "",
     val artist: String = "",
-    val songFrac: Float = 0f
+    val songFrac: Float = 0f,
+    val avgKmh: Float = 0f,
+    val maxKmh: Float = 0f,
+    val hist: FloatArray = FloatArray(0)
 )
 
 class DashActions(
@@ -289,6 +292,7 @@ fun rememberDash(vm: CarViewModel): DashState {
         volFrac = vm.volume.toFloat() / vm.volumeMax, btOn = radios.first || vm.btName != null, btConn = vm.btName != null,
         wifiOn = radios.second || vm.wifiConnected, wifiConn = vm.wifiConnected,
         title = vm.media.title, artist = vm.media.artist,
+        avgKmh = vm.avgKmh, maxKmh = vm.maxKmh, hist = vm.speedHist,
         songFrac = vm.media.let { m -> if (m.durationMs > 0) m.livePosition(android.os.SystemClock.elapsedRealtime()).toFloat() / m.durationMs else 0f }
     )
 }

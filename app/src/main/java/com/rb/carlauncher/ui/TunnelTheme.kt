@@ -7,6 +7,9 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
@@ -20,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -117,6 +121,9 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         val t0 = androidx.compose.runtime.withFrameMillis { it }
         while (true) androidx.compose.runtime.withFrameMillis { scroll.longValue = it - t0 }
     }
+    val speedP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Speed)
+    val topP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Bolt)
+    val timeP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Timer)
     val agc = remember { floatArrayOf(0.02f, 0.02f) }
     val bg = ImageBitmap.imageResource(R.drawable.tunnel_bg)
     val car = ImageBitmap.imageResource(R.drawable.car_tunnel)
@@ -142,9 +149,9 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
                 val road = Path().apply { moveTo(560f, 420f); lineTo(1120f, 420f); lineTo(1265f, 815f); lineTo(430f, 815f); close() }
                 val vp = Offset(838f, 548f)
                 clipPath(road) {
-                    scale(2f.pow(p), 2f.pow(p), vp) { pic() }
+                    scale(2f.pow(p), 2f.pow(p), vp) { clipPath(road) { pic() } }
                     val z = 2f.pow(p - 1f)
-                    scale(z, z, vp) { drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), alpha = p, filterQuality = FilterQuality.High) }
+                    scale(z, z, vp) { clipPath(road) { drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), alpha = p, filterQuality = FilterQuality.High) } }
                 }
             }
             val bob = if (st.speed > 1f) sin(phase.floatValue * 40f) * 0.8f else 0f
@@ -280,10 +287,46 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             t(ap, AMPM, tf.exoB, x, false)
             t(if (st.temp.isNaN()) "--°C" else "${Math.round(st.temp)}°C", TEMP, tf.robM, center = false)
             t(st.city.ifBlank { "Koronadal" }, CITY, tf.robM, center = false)
-            // round gauges (phone values; the car's own sensors are not readable)
-            t("${st.batteryPct}%", GVAL, tf.robM, 1300f)
-            t(if (st.batteryTemp.isNaN()) "--°C" else "${Math.round(st.batteryTemp)}°C", GVAL, tf.robM, 1433f)
-            t("${(st.storageFrac * 100).toInt()}%", GVAL, tf.robM, 1565f)
+            // trip computer in the round gauges
+            fun gauge(cx: Float, label: String, value: String, ic: androidx.compose.ui.graphics.painter.Painter) {
+                val arc = Path().apply { addArc(Rect(cx - 47f, 672.5f - 47f, cx + 47f, 672.5f + 47f), 205f, 130f) }
+                drawIntoCanvas { c ->
+                    rPaint.typeface = tf.robB; rPaint.textSize = 15f; rPaint.textSkewX = 0f; rPaint.letterSpacing = 0.06f
+                    rPaint.textAlign = Paint.Align.CENTER; rPaint.color = 0xFFF2F6FA.toInt()
+                    c.nativeCanvas.drawTextOnPath(label, arc.asAndroidPath(), 0f, 0f, rPaint)
+                    rPaint.letterSpacing = 0f
+                }
+                icon(ic, cx, 666f, 26f, Color(0xFFF2F6FA))
+                t(value, GVAL, tf.robM, cx)
+            }
+            val dm = st.tripMs / 60000
+            gauge(1298.5f, "AVG SPEED", "${st.avgKmh.toInt()} km/h", speedP)
+            gauge(1433.5f, "TOP SPEED", "${st.maxKmh.toInt()} km/h", topP)
+            gauge(1565f, "DRIVE TIME", "%d:%02d".format(dm / 60, dm % 60), timeP)
+            // speed graph, last 10 min, on the picture's 110 / 90 / 50 lines
+            drawLine(Color(0xFF17A6DA), Offset(92f, 694f), Offset(475f, 694f), 2f)
+            if (st.hist.size > 1) {
+                fun gy(v: Float) = when {
+                    v <= 50f -> 735f - v / 50f * 41f
+                    v <= 90f -> 694f - (v - 50f) / 40f * 26f
+                    else -> (668f - (v - 90f) / 20f * 25f).coerceAtLeast(628f)
+                }
+                val n = st.hist.size; val step = (475f - 92f) / 299f; val x0 = 475f - step * (n - 1)
+                val line = Path(); val fill = Path()
+                st.hist.forEachIndexed { i, v ->
+                    val x = x0 + i * step; val y = gy(v)
+                    if (i == 0) { line.moveTo(x, y); fill.moveTo(x, 736f); fill.lineTo(x, y) } else { line.lineTo(x, y); fill.lineTo(x, y) }
+                }
+                fill.lineTo(475f, 736f); fill.close()
+                val g = Color(0xFF22E25A)
+                drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(g.copy(alpha = 0.35f), Color.Transparent), 628f, 736f))
+                drawPath(line, g.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(9f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawPath(line, g.copy(alpha = 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawPath(line, Color(0xFFB8FFC8), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawCircle(g.copy(alpha = 0.35f), 9f, Offset(475f, gy(st.hist.last())))
+                drawCircle(Color(0xFFE6FFEC), 4f, Offset(475f, gy(st.hist.last())))
+            }
+            pt("SPEED  ·  LAST 10 MIN", 283f, 760f, 13f, tf.robM, 0xFF8AA4C8, 0.1f)
         }
     }
 }

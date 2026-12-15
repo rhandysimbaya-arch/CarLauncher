@@ -243,7 +243,18 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Speed every 2 s for the last 10 minutes (speed graph). */
+    var speedHist by mutableStateOf(FloatArray(0))
+        private set
+
     init {
+        viewModelScope.launch {
+            while (true) {
+                delay(2000)
+                val h = speedHist
+                speedHist = (if (h.size >= 300) h.copyOfRange(1, h.size) else h) + speedKmh
+            }
+        }
         ContextCompat.registerReceiver(
             ctx, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED
         )?.let { applyBattery(it) }

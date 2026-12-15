@@ -136,7 +136,11 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             else -> false
         }
     }
-    DesignCanvas(941f, modifier, hits = { w -> tunnelHits(w, act) }, onPoint = onPoint, content = { _, _ -> }) { w ->
+    DesignCanvas(941f, modifier, hits = { w -> tunnelHits(w, act) }, onPoint = onPoint, onLong = { p, w ->
+        // long-press the trip box to reset the trip (time, distance, average and top speed)
+        val x = p.x - (w - 1672f) / 2f
+        if (x in 195f..407f && p.y in 483f..574f) act.resetTrip()
+    }, content = { _, _ -> }) { w ->
         val dx = (w - 1672f) / 2f
         drawRect(Color.Black, Offset.Zero, Size(w, 941f))
         val k = cal(st.nowMs)

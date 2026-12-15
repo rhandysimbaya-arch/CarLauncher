@@ -112,7 +112,8 @@ class DashActions(
     val nextTheme: () -> Unit = {},
     val setVolume: (Float) -> Unit = {},
     val btSettings: () -> Unit = {},
-    val wifiSettings: () -> Unit = {}
+    val wifiSettings: () -> Unit = {},
+    val resetTrip: () -> Unit = {}
 )
 
 class Fonts(val mich: Typeface, val cond: Typeface, val sans: Typeface)
@@ -198,6 +199,7 @@ fun DesignCanvas(
     modifier: Modifier = Modifier,
     hits: (w: Float) -> List<Pair<Rect, () -> Unit>> = { emptyList() },
     onPoint: ((Offset, Float) -> Boolean)? = null,
+    onLong: ((Offset, Float) -> Unit)? = null,
     content: @Composable (s: Float, w: Float) -> Unit,
     draw: DrawScope.(w: Float) -> Unit
 ) {
@@ -215,7 +217,7 @@ fun DesignCanvas(
                     onPoint(Offset(ch.position.x / s, ch.position.y / s), w)
                 }
             }.pointerInput(s) {
-                detectTapGestures { o ->
+                detectTapGestures(onLongPress = { o -> onLong?.invoke(Offset(o.x / s, o.y / s), w) }) { o ->
                     val p = Offset(o.x / s, o.y / s)
                     if (onPoint?.invoke(p, w) == true) return@detectTapGestures
                     cur.value.firstOrNull { it.first.contains(p) }?.second?.invoke()
@@ -303,7 +305,8 @@ fun dashActions(vm: CarViewModel, ctx: Context) = DashActions(
     nextTheme = { vm.toggleTheme() },
     setVolume = { f -> vm.changeVolume(Math.round(f.coerceIn(0f, 1f) * vm.volumeMax)) },
     btSettings = { openSettings(ctx, android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) },
-    wifiSettings = { openSettings(ctx, android.provider.Settings.ACTION_WIFI_SETTINGS) }
+    wifiSettings = { openSettings(ctx, android.provider.Settings.ACTION_WIFI_SETTINGS) },
+    resetTrip = { vm.resetTrip(); android.widget.Toast.makeText(ctx, "Trip reset", android.widget.Toast.LENGTH_SHORT).show() }
 )
 
 private fun openSettings(ctx: Context, action: String) {

@@ -541,6 +541,25 @@ fun SettingsScreen(vm: CarViewModel, onRequestPermissions: () -> Unit, onSetDefa
                     }
                 }
             }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(du(2f))).background(Color(0xFF0E1C52))
+                        .padding(horizontal = du(2f), vertical = du(1.2f)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Speed calibration", color = Color.White, fontSize = su(3.9f), fontWeight = FontWeight.Bold)
+                        val c = vm.speedCal
+                        Text(
+                            (if (c >= 0) "+$c%" else "$c%") + " · GPS 60 → shows ${Math.round(60 * (1 + c / 100f))} km/h",
+                            color = C.Dim, fontSize = su(2.9f), maxLines = 1
+                        )
+                    }
+                    PillButton("−") { vm.changeSpeedCal(-1) }
+                    Spacer(Modifier.width(du(1f)))
+                    PillButton("+") { vm.changeSpeedCal(1) }
+                }
+            }
             item { SettingRow("Boot animation", if (vm.bootAnim) "On (tap to turn off)" else "Off (tap to turn on)") { vm.toggleBootAnim() } }
             item { SettingRow("Boot sound & welcome voice", if (vm.bootSound) "On (tap to turn off)" else "Off (tap to turn on)") { vm.toggleBootSound() } }
             item { SettingRow("Play welcome intro", "Preview the animation and sound") { vm.tab = com.rb.carlauncher.Tab.Home; vm.replayBoot() } }

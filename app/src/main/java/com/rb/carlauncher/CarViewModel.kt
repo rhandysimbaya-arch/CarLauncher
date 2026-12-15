@@ -357,6 +357,15 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         bootActive = true
     }
 
+    /** Percent added to GPS speed so the display matches the car's speedometer (which reads high by design). */
+    var speedCal by mutableIntStateOf(prefs.getInt("speedCal", 0))
+        private set
+
+    fun changeSpeedCal(d: Int) {
+        speedCal = (speedCal + d).coerceIn(-10, 15)
+        prefs.edit().putInt("speedCal", speedCal).apply()
+    }
+
     fun toggleBootAnim() {
         bootAnim = !bootAnim
         prefs.edit().putBoolean("bootAnim", bootAnim).apply()
@@ -464,7 +473,7 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
                     if (dt in 0.3f..5f) kmh = prevFix.distanceTo(l) / dt * 3.6f
                 }
             }
-            val target = if (kmh < 1.8f) 0f else kmh
+            val target = if (kmh < 1.8f) 0f else kmh * (1f + speedCal / 100f)
             // light smoothing: removes GPS jitter without visible lag
             speedKmh = if (target == 0f) 0f else if (speedKmh == 0f) target else speedKmh * 0.3f + target * 0.7f
             if (l.hasBearing() && kmh > 5f) bearing = l.bearing

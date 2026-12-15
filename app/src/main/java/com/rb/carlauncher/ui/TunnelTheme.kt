@@ -233,6 +233,13 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             t("${st.speed.toInt()}", SPEED, tf.mich)
             t(st.road.ifBlank { "Unknown road" }, ROAD, tf.robB)
             t(st.addr.ifBlank { "Navigation" }, NAV, tf.robM)
+            // song progress: neon ring over the play button's white circle, full at the end of the track
+            if (st.songFrac > 0f) {
+                val rr = 38f; val tl = Offset(836f - rr, 858f - rr); val sz = Size(2 * rr, 2 * rr); val sw = 360f * st.songFrac.coerceIn(0f, 1f)
+                fun arc(c: Color, w: Float) = drawArc(c, -90f, sw, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                arc(Color(0xFF1E7BFF).copy(alpha = 0.12f), 22f); arc(Color(0xFF1E7BFF).copy(alpha = 0.3f), 12f)
+                arc(Color(0xFF2EA8FF), 6.5f); arc(Color(0xFFCFEFFF), 2.2f)
+            }
             // play / pause
             if (st.playing) {
                 drawCircle(Color(0xFF00091A), 31f, Offset(836f, 858f))

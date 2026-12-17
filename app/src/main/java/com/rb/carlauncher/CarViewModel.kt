@@ -366,6 +366,15 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putInt("speedCal", speedCal).apply()
     }
 
+    /** App opened by the music-note button on the Neon Tunnel screen. */
+    var noteApp by mutableStateOf(prefs.getString("noteApp", null))
+        private set
+
+    fun chooseNoteApp(pkg: String) {
+        noteApp = pkg
+        prefs.edit().putString("noteApp", pkg).apply()
+    }
+
     fun toggleBootAnim() {
         bootAnim = !bootAnim
         prefs.edit().putBoolean("bootAnim", bootAnim).apply()
@@ -464,16 +473,16 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         if (isGps) {
             val prevFix = lastGpsLoc
             var kmh = speedKmh
-            val poorSpeed = Build.VERSION.SDK_INT >= 26 && l.hasSpeedAccuracy() && l.speedAccuracyMetersPerSecond > 3f
-            if (!poorSpeed) {
-                if (l.hasSpeed()) {
-                    kmh = l.speed * 3.6f // Doppler speed from the GPS chip
-                } else if (prevFix != null) {
-                    val dt = (l.time - prevFix.time) / 1000f
-                    if (dt in 0.3f..5f) kmh = prevFix.distanceTo(l) / dt * 3.6f
-                }
+            // Doppler speed from the GPS chip; only rejected when its error is larger than the speed itself
+            // (the old fixed 3 m/s limit threw away most slow-speed readings, so creeping showed 0)
+            val acc = if (Build.VERSION.SDK_INT >= 26 && l.hasSpeedAccuracy()) l.speedAccuracyMetersPerSecond else 0f
+            if (l.hasSpeed() && acc <= maxOf(2.5f, l.speed)) {
+                kmh = l.speed * 3.6f
+            } else if (prevFix != null) {
+                val dt = (l.time - prevFix.time) / 1000f
+                if (dt in 0.3f..5f) kmh = prevFix.distanceTo(l) / dt * 3.6f
             }
-            val target = if (kmh < 1.8f) 0f else kmh * (1f + speedCal / 100f)
+            val target = if (kmh < 1.0f) 0f else kmh * (1f + speedCal / 100f)
             // light smoothing: removes GPS jitter without visible lag
             speedKmh = if (target == 0f) 0f else if (speedKmh == 0f) target else speedKmh * 0.3f + target * 0.7f
             if (l.hasBearing() && kmh > 5f) bearing = l.bearing

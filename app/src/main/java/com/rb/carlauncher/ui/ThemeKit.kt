@@ -113,7 +113,9 @@ class DashActions(
     val setVolume: (Float) -> Unit = {},
     val btSettings: () -> Unit = {},
     val wifiSettings: () -> Unit = {},
-    val resetTrip: () -> Unit = {}
+    val resetTrip: () -> Unit = {},
+    val noteTap: () -> Unit = {},
+    val noteLong: () -> Unit = {}
 )
 
 class Fonts(val mich: Typeface, val cond: Typeface, val sans: Typeface)
@@ -299,13 +301,18 @@ fun rememberDash(vm: CarViewModel): DashState {
     )
 }
 
-fun dashActions(vm: CarViewModel, ctx: Context) = DashActions(
+fun dashActions(vm: CarViewModel, ctx: Context, pickApp: () -> Unit = {}) = DashActions(
     tab = { vm.tab = it }, prev = { vm.previous() }, playPause = { vm.playPause() }, next = { vm.next() },
     volUp = { vm.changeVolume(vm.volume + 1) }, volDown = { vm.changeVolume(vm.volume - 1) },
     nextTheme = { vm.toggleTheme() },
     setVolume = { f -> vm.changeVolume(Math.round(f.coerceIn(0f, 1f) * vm.volumeMax)) },
     btSettings = { openSettings(ctx, android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) },
     wifiSettings = { openSettings(ctx, android.provider.Settings.ACTION_WIFI_SETTINGS) },
+    noteTap = {
+        val p = vm.noteApp
+        if (p != null && ctx.packageManager.getLaunchIntentForPackage(p) != null) vm.launchApp(p) else pickApp()
+    },
+    noteLong = pickApp,
     resetTrip = { vm.resetTrip(); android.widget.Toast.makeText(ctx, "Trip reset", android.widget.Toast.LENGTH_SHORT).show() }
 )
 

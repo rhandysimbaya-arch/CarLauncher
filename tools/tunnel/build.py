@@ -39,6 +39,10 @@ for gx in (1298.5,1433.5,1565.0):
 grn=(a[...,1]>150)&(a[...,0]<120)
 blu=(a[...,2]>110)&(a[...,0]<60)
 mask|=((grn|blu)&(xx>=90)&(xx<=478)&(yy>=686)&(yy<=702))|(grn&(xx>300)&(xx<440)&(yy>704)&(yy<754))
+# turn arrow under the road text, and the mic icon (replaced by a music-settings icon)
+gray=(a.max(2)>12)&((a.max(2)-a.min(2))<45)
+for x0_,y0_,x1_,y1_ in ((716,268,962,314),(778,312,902,350),(800,348,880,424)): mask|=gray&(xx>=x0_)&(xx<x1_)&(yy>=y0_)&(yy<y1_)
+mask|=gray&(xx>1374)&(xx<1432)&(yy>824)&(yy<884)
 mask=ndi.binary_dilation(mask,iterations=3)
 # needle: rotated rectangle around the needle at 136 deg
 hub=np.array([302.,360.]); ang=np.radians(138.3); u=np.array([np.cos(ang),np.sin(ang)]); n=np.array([-u[1],u[0]])

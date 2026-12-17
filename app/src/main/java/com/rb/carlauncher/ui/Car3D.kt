@@ -27,7 +27,7 @@ fun rememberRoadPhase(speed: Float): MutableFloatState {
             val now = withFrameNanos { it }
             val dt = (now - last) / 1e9f
             last = now
-            ph.floatValue = (ph.floatValue + dt * sp.value * 0.02f) % 1f
+            ph.floatValue = (ph.floatValue + dt * (if (sp.value > 0.5f) 0.06f + sp.value * 0.02f else 0f)) % 1f
         }
     }
     return ph

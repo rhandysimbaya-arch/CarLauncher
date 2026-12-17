@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
@@ -49,8 +50,6 @@ import kotlin.math.sin
 private class TSpec(val size: Float, val x: Float, val base: Float, val sx: Float, val color: Long, val stroke: Float = 0f)
 
 private val SPEED = TSpec(80.6f, 837.5f, 231.5f, 0.885f, 0xFFF8F9F9, 1.6f)
-private val ROAD = TSpec(32.6f, 838.5f, 304.5f, 1.053f, 0xFFF9FAFB)
-private val NAV = TSpec(21.6f, 839.5f, 337.5f, 0.962f, 0xFFF5F9FB)
 private val DATEB = TSpec(40f, 1273f, 248.5f, 1.124f, 0xFF01AEF5)
 private val DATEW = TSpec(38.8f, 1392f, 250.5f, 1.075f, 0xFFF9FAFB)
 private val BIG = TSpec(116.2f, 1204f, 360.5f, 1.136f, 0xFFF6F9FD)
@@ -121,6 +120,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         val t0 = androidx.compose.runtime.withFrameMillis { it }
         while (true) androidx.compose.runtime.withFrameMillis { scroll.longValue = it - t0 }
     }
+    val tuneP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Tune)
     val speedP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Speed)
     val topP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Bolt)
     val timeP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Timer)
@@ -140,6 +140,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         // long-press the trip box to reset the trip (time, distance, average and top speed)
         val x = p.x - (w - 1672f) / 2f
         if (x in 195f..407f && p.y in 483f..574f) act.resetTrip()
+        if (x in 553f..633f && p.y in 818f..898f) act.noteLong()
     }, content = { _, _ -> }) { w ->
         val dx = (w - 1672f) / 2f
         drawRect(Color.Black, Offset.Zero, Size(w, 941f))
@@ -148,9 +149,13 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             fun pic() = drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), filterQuality = FilterQuality.High)
             pic()
             // driving: the tunnel flows toward the camera (seamless 2x zoom loop); at rest it is the picture itself
-            if (st.speed > 1f) {
+            if (st.speed > 0.5f) {
                 val p = phase.floatValue
-                val road = Path().apply { moveTo(560f, 420f); lineTo(1120f, 420f); lineTo(1262f, 806f); lineTo(433f, 806f); close() }
+                // whole tunnel incl. both side walls, kept clear of the dials, clock panel, gauges, graph and bottom bar
+                val road = Path().apply {
+                    moveTo(560f, 382f); lineTo(1085f, 382f); lineTo(1140f, 526f); lineTo(1218f, 598f); lineTo(1218f, 790f)
+                    lineTo(492f, 790f); lineTo(492f, 612f); lineTo(445f, 572f); lineTo(520f, 470f); close()
+                }
                 val vp = Offset(838f, 548f)
                 clipPath(road) {
                     scale(2f.pow(p), 2f.pow(p), vp) { clipPath(road) { pic() } }
@@ -158,7 +163,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
                     scale(z, z, vp) { clipPath(road) { drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), alpha = p, filterQuality = FilterQuality.High) } }
                 }
             }
-            val bob = if (st.speed > 1f) sin(phase.floatValue * 40f) * 0.8f else 0f
+            val bob = if (st.speed > 0.5f) sin(phase.floatValue * 40f) * 0.8f else 0f
             drawImage(car, IntOffset.Zero, IntSize(car.width, car.height), IntOffset(680, (535 + bob).toInt()), IntSize(315, 180), filterQuality = FilterQuality.High)
 
             val h12 = if (k.get(Calendar_HH) == 0) 12 else k.get(Calendar_HH)
@@ -242,8 +247,21 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
             }
             // centre readout
             t("${st.speed.toInt()}", SPEED, tf.mich)
-            t(st.road.ifBlank { "Unknown road" }, ROAD, tf.robB)
-            t(st.addr.ifBlank { "Navigation" }, NAV, tf.robM)
+            // under the speed: next turn while a route is active, otherwise compass heading + altitude
+            if (st.turnDeg != null && st.addr.isNotBlank()) {
+                rotate(st.turnDeg, Offset(785f, 300f)) {
+                    drawPath(Path().apply { moveTo(785f, 284f); lineTo(799f, 300f); lineTo(790f, 300f); lineTo(790f, 316f); lineTo(780f, 316f); lineTo(780f, 300f); lineTo(771f, 300f); close() }, Color(0xFF35C8FF))
+                }
+                pt(st.addr, 852f, 313f, 32f, tf.robB, 0xFFF9FAFB)
+                pt("NEXT TURN", 840f, 343f, 17f, tf.robM, 0xFF8AA4C8, 0.12f)
+            } else {
+                val dirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+                val b = ((st.bearing % 360f) + 360f) % 360f
+                pt("${dirs[((b + 22.5f) / 45f).toInt() % 8]}  ·  ${b.toInt()}°", 840f, 313f, 32f, tf.robB, 0xFFF9FAFB)
+                pt("HEADING   ·   ALT ${st.altitude.toInt()} m", 840f, 343f, 17f, tf.robM, 0xFF8AA4C8, 0.08f)
+            }
+            // music player settings (EQ / sound) where the mic icon was
+            icon(tuneP, 1402f, 858f, 34f, Color.White)
             // song progress: neon ring over the play button's white circle, full at the end of the track
             if (st.songFrac > 0f) {
                 val rr = 38f; val tl = Offset(836f - rr, 858f - rr); val sz = Size(2 * rr, 2 * rr); val sw = 360f * st.songFrac.coerceIn(0f, 1f)
@@ -343,7 +361,7 @@ fun tunnelHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {
         r(1475f, 60f, 40f) to a.volUp, r(1555f, 60f, 40f) to a.volUp,
         r(671f, 57f, 38f) to a.btSettings, r(1005f, 57f, 38f) to a.wifiSettings,
         Rect(705f + dx, 25f, 971f + dx, 110f) to { a.tab(Tab.Music) },
-        r(593f, 858f, 40f) to { a.tab(Tab.Music) }, r(700f, 858f, 40f) to a.prev,
+        r(593f, 858f, 40f) to a.noteTap, r(700f, 858f, 40f) to a.prev,
         r(836f, 858f, 50f) to a.playPause, r(972f, 858f, 40f) to a.next, r(1080f, 858f, 40f) to a.nextTheme,
         r(1302f, 858f, 40f) to { a.tab(Tab.Maps) }, r(1402f, 858f, 40f) to { a.tab(Tab.Sound) },
         r(1491f, 858f, 40f) to { a.tab(Tab.Settings) }, r(1581f, 858f, 40f) to { a.tab(Tab.Apps) }

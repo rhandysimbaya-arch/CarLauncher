@@ -1,5 +1,8 @@
 package com.rb.carlauncher.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.animation.core.LinearEasing
@@ -72,13 +75,47 @@ private val NeedleRed = Color(0xFFE5202E)
 fun ThemedHome(vm: CarViewModel) {
     val st = rememberDash(vm)
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val act = remember(vm) { dashActions(vm, ctx) }
+    val pick = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val act = remember(vm) { dashActions(vm, ctx) { pick.value = true } }
     val phase = rememberRoadPhase(vm.speedKmh)
     when (vm.theme) {
         ThemeMode.Hud -> TunnelScreen(st, act, phase, Modifier.fillMaxSize())
         else -> HoloScreen(st, act, phase, Modifier.fillMaxSize())
     }
+    if (pick.value) AppPicker(vm.apps, vm.noteApp, onDismiss = { pick.value = false }) { vm.chooseNoteApp(it); pick.value = false }
 }
+
+/** Picks the app the music-note button opens (long-press the note to change it). */
+@Composable
+private fun AppPicker(apps: List<com.rb.carlauncher.AppEntry>, current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().androidx_bg().padding(16.dp)
+        ) {
+            androidx.compose.material3.Text("Music note button opens…", color = Color.White, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            androidx.compose.material3.Text("Long-press the note icon any time to change it.", color = Color(0xFF9AAAC8), fontSize = 12.sp)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                androidx.compose.foundation.lazy.grid.GridCells.Adaptive(86.dp), Modifier.fillMaxWidth().height(320.dp)
+            ) {
+                items(apps.size) { i ->
+                    val app = apps[i]
+                    androidx.compose.foundation.layout.Column(
+                        Modifier.padding(4.dp)
+                            .background(if (app.pkg == current) Color(0xFF1E4FD8) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .clickable { onPick(app.pkg) }.padding(6.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                    ) {
+                        androidx.compose.foundation.Image(app.icon, app.label, Modifier.size(48.dp))
+                        androidx.compose.material3.Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.androidx_bg() = this.background(Color(0xF0081430), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
 
 // ---------------------------------------------------------------------------------------------
 // shared widgets

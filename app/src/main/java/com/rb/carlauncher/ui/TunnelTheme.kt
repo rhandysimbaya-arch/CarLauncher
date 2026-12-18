@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -183,7 +184,7 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
                 drawImage(mask, IntOffset.Zero, src, IntOffset.Zero, dst)
                 // two pulses crossing from both sides, as one gradient masked to the lines (SrcIn)
                 val x0g = -600f; val span = 1672f + 1200f
-                val stops = listOf(bx, 1672f - bx).flatMap { cx ->
+                val stops: Array<Pair<Float, Color>> = listOf(bx, 1672f - bx).flatMap { cx: Float ->
                     listOf((cx - 190f - x0g) / span to Color.Transparent, (cx - x0g) / span to Color(0xFFCFF6FF), (cx + 190f - x0g) / span to Color.Transparent)
                 }.sortedBy { it.first }.toTypedArray()
                 drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(*stops, startX = x0g, endX = x0g + span),

@@ -139,6 +139,10 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
     var musicApps by mutableStateOf<List<AppEntry>>(emptyList())
         private set
 
+    /** MAIN activities without a launcher icon that look like music/Bluetooth apps (head-unit BT Music). */
+    var hiddenApps by mutableStateOf<List<AppEntry>>(emptyList())
+        private set
+
     var permTick by mutableIntStateOf(0)
         private set
 
@@ -248,6 +252,18 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
+        viewModelScope.launch {
+            var lastSeek = 0L
+            while (true) {
+                delay(400)
+                val m = media
+                val now = SystemClock.elapsedRealtime()
+                if (repeatOne && m.playing && m.durationMs > 3000 && now - lastSeek > 4000 &&
+                    m.livePosition(now) >= m.durationMs - 1200) {
+                    monitor?.seekTo(0); lastSeek = now
+                }
+            }
+        }
         viewModelScope.launch {
             while (true) {
                 delay(2000)
@@ -870,7 +886,45 @@ class CarViewModel(app: Application) : AndroidViewModel(app) {
             }
             apps = all
             musicApps = music
+            hiddenApps = withContext(Dispatchers.Default) {
+                val pm = ctx.packageManager
+                val launcher = all.map { it.pkg + "|" + it.label }.toSet()
+                val hint = Regex("(?i)bt|blue|music|audio|a2dp|media")
+                pm.queryIntentActivities(Intent(Intent.ACTION_MAIN), 0)
+                    .filter { it.activityInfo.exported && it.activityInfo.packageName != ctx.packageName }
+                    .filter { ri ->
+                        val label = ri.loadLabel(pm).toString()
+                        ri.activityInfo.packageName + "|" + label !in launcher &&
+                            (hint.containsMatchIn(label) || hint.containsMatchIn(ri.activityInfo.name.substringAfterLast('.')))
+                    }
+                    .distinctBy { it.activityInfo.packageName + "/" + it.activityInfo.name }
+                    .mapNotNull { ri ->
+                        try {
+                            AppEntry(ri.loadLabel(pm).toString(), ri.activityInfo.packageName,
+                                ri.loadIcon(pm).toBitmap(128, 128).asImageBitmap(), ri.activityInfo.name)
+                        } catch (_: Throwable) { null }
+                    }
+                    .sortedBy { it.label.lowercase() }
+            }
         }
+    }
+
+    /** "pkg" or "pkg/activity" (hidden apps). */
+    fun launchSpec(spec: String): Boolean {
+        val pkg = spec.substringBefore('/')
+        val cls = spec.substringAfter('/', "")
+        val i = if (cls.isNotEmpty()) Intent(Intent.ACTION_MAIN).setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        else ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        return try { ctx.startActivity(i); true } catch (_: Throwable) { false }
+    }
+
+    /** Repeat the current song (repeat-one). Also enforced here for players that ignore the request. */
+    var repeatOne by mutableStateOf(false)
+        private set
+
+    fun toggleRepeat() {
+        repeatOne = !repeatOne
+        monitor?.setRepeatOne(repeatOne)
     }
 
     fun launchApp(pkg: String) {

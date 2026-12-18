@@ -52,7 +52,7 @@ data class PlaceResult(val name: String, val lat: Double, val lon: Double) {
     val short: String get() = name.split(",").take(2).joinToString(",").trim()
 }
 
-data class AppEntry(val label: String, val pkg: String, val icon: ImageBitmap)
+data class AppEntry(val label: String, val pkg: String, val icon: ImageBitmap, val cls: String? = null)
 
 enum class ThemeMode(val label: String) {
     Neon("Neon Drive"), Classic("Classic"), Hud("Neon Tunnel"), Holo("Holo Blue")

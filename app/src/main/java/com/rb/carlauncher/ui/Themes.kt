@@ -82,7 +82,7 @@ fun ThemedHome(vm: CarViewModel) {
         ThemeMode.Hud -> TunnelScreen(st, act, phase, Modifier.fillMaxSize())
         else -> HoloScreen(st, act, phase, Modifier.fillMaxSize())
     }
-    if (pick.value) AppPicker(vm.apps, vm.noteApp, onDismiss = { pick.value = false }) { vm.chooseNoteApp(it); pick.value = false }
+    if (pick.value) AppPicker(vm.hiddenApps + vm.apps, vm.noteApp, onDismiss = { pick.value = false }) { vm.chooseNoteApp(it); pick.value = false }
 }
 
 /** Picks the app the music-note button opens (long-press the note to change it). */
@@ -100,10 +100,11 @@ private fun AppPicker(apps: List<com.rb.carlauncher.AppEntry>, current: String?,
             ) {
                 items(apps.size) { i ->
                     val app = apps[i]
+                    val spec = if (app.cls != null) app.pkg + "/" + app.cls else app.pkg
                     androidx.compose.foundation.layout.Column(
                         Modifier.padding(4.dp)
-                            .background(if (app.pkg == current) Color(0xFF1E4FD8) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                            .clickable { onPick(app.pkg) }.padding(6.dp),
+                            .background(if (spec == current) Color(0xFF1E4FD8) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .clickable { onPick(spec) }.padding(6.dp),
                         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                     ) {
                         androidx.compose.foundation.Image(app.icon, app.label, Modifier.size(48.dp))

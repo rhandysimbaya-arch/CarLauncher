@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
@@ -120,6 +122,13 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
         val t0 = androidx.compose.runtime.withFrameMillis { it }
         while (true) androidx.compose.runtime.withFrameMillis { scroll.longValue = it - t0 }
     }
+    val repP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Repeat)
+    val rep1P = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.RepeatOne)
+    val mask = ImageBitmap.imageResource(R.drawable.neon_mask)
+    // neon frame lines: a light pulse sweeps across them and they breathe
+    val shimmer = androidx.compose.animation.core.rememberInfiniteTransition(label = "neon").animateFloat(
+        0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)), label = "sweep"
+    )
     val tuneP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Tune)
     val speedP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Speed)
     val topP = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Bolt)
@@ -162,6 +171,24 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
                     val z = 2f.pow(p - 1f)
                     scale(z, z, vp) { clipPath(road) { drawImage(bg, IntOffset.Zero, IntSize(bg.width, bg.height), IntOffset.Zero, IntSize(1672, 941), alpha = p, filterQuality = FilterQuality.High) } }
                 }
+            }
+            run {
+                val t = shimmer.value
+                val dst = IntSize(1672, 941); val src = IntSize(mask.width, mask.height)
+                val breathe = 0.16f + 0.14f * sin(t * 2f * Math.PI.toFloat())
+                drawImage(mask, IntOffset.Zero, src, IntOffset.Zero, dst, alpha = breathe,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF3FB8FF)), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                val bx = -400f + t * (1672f + 800f)
+                drawIntoCanvas { c -> c.saveLayer(Rect(0f, 0f, 1672f, 941f), androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.Plus }) }
+                drawImage(mask, IntOffset.Zero, src, IntOffset.Zero, dst)
+                // two pulses crossing from both sides, as one gradient masked to the lines (SrcIn)
+                val x0g = -600f; val span = 1672f + 1200f
+                val stops = listOf(bx, 1672f - bx).flatMap { cx ->
+                    listOf((cx - 190f - x0g) / span to Color.Transparent, (cx - x0g) / span to Color(0xFFCFF6FF), (cx + 190f - x0g) / span to Color.Transparent)
+                }.sortedBy { it.first }.toTypedArray()
+                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(*stops, startX = x0g, endX = x0g + span),
+                    Offset.Zero, Size(1672f, 941f), blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn)
+                drawIntoCanvas { it.restore() }
             }
             val bob = if (st.speed > 0.5f) sin(phase.floatValue * 40f) * 0.8f else 0f
             drawImage(car, IntOffset.Zero, IntSize(car.width, car.height), IntOffset(680, (535 + bob).toInt()), IntSize(315, 180), filterQuality = FilterQuality.High)
@@ -260,6 +287,11 @@ fun TunnelScreen(st: DashState, act: DashActions, phase: MutableFloatState, modi
                 pt("${dirs[((b + 22.5f) / 45f).toInt() % 8]}  ·  ${b.toInt()}°", 840f, 313f, 32f, tf.robB, 0xFFF9FAFB)
                 pt("HEADING   ·   ALT ${st.altitude.toInt()} m", 840f, 343f, 17f, tf.robM, 0xFF8AA4C8, 0.08f)
             }
+            // repeat current song (off: white, on: neon repeat-one)
+            if (st.repeatOne) {
+                drawCircle(Color(0xFF1E7BFF).copy(alpha = 0.25f), 30f, Offset(1080f, 858f))
+                icon(rep1P, 1080f, 858f, 34f, Color(0xFF35C8FF))
+            } else icon(repP, 1080f, 858f, 34f, Color.White)
             // music player settings (EQ / sound) where the mic icon was
             icon(tuneP, 1402f, 858f, 34f, Color.White)
             // song progress: neon ring over the play button's white circle, full at the end of the track
@@ -362,7 +394,7 @@ fun tunnelHits(w: Float, a: DashActions): List<Pair<Rect, () -> Unit>> {
         r(671f, 57f, 38f) to a.btSettings, r(1005f, 57f, 38f) to a.wifiSettings,
         Rect(705f + dx, 25f, 971f + dx, 110f) to { a.tab(Tab.Music) },
         r(593f, 858f, 40f) to a.noteTap, r(700f, 858f, 40f) to a.prev,
-        r(836f, 858f, 50f) to a.playPause, r(972f, 858f, 40f) to a.next, r(1080f, 858f, 40f) to a.nextTheme,
+        r(836f, 858f, 50f) to a.playPause, r(972f, 858f, 40f) to a.next, r(1080f, 858f, 40f) to a.toggleRepeat,
         r(1302f, 858f, 40f) to { a.tab(Tab.Maps) }, r(1402f, 858f, 40f) to { a.tab(Tab.Sound) },
         r(1491f, 858f, 40f) to { a.tab(Tab.Settings) }, r(1581f, 858f, 40f) to { a.tab(Tab.Apps) }
     )

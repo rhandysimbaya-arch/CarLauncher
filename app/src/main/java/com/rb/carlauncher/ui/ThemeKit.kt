@@ -99,7 +99,8 @@ class DashState(
     val songFrac: Float = 0f,
     val avgKmh: Float = 0f,
     val maxKmh: Float = 0f,
-    val hist: FloatArray = FloatArray(0)
+    val hist: FloatArray = FloatArray(0),
+    val repeatOne: Boolean = false
 )
 
 class DashActions(
@@ -115,7 +116,8 @@ class DashActions(
     val wifiSettings: () -> Unit = {},
     val resetTrip: () -> Unit = {},
     val noteTap: () -> Unit = {},
-    val noteLong: () -> Unit = {}
+    val noteLong: () -> Unit = {},
+    val toggleRepeat: () -> Unit = {}
 )
 
 class Fonts(val mich: Typeface, val cond: Typeface, val sans: Typeface)
@@ -296,7 +298,7 @@ fun rememberDash(vm: CarViewModel): DashState {
         volFrac = vm.volume.toFloat() / vm.volumeMax, btOn = radios.first || vm.btName != null, btConn = vm.btName != null,
         wifiOn = radios.second || vm.wifiConnected, wifiConn = vm.wifiConnected,
         title = vm.media.title, artist = vm.media.artist,
-        avgKmh = vm.avgKmh, maxKmh = vm.maxKmh, hist = vm.speedHist,
+        repeatOne = vm.repeatOne, avgKmh = vm.avgKmh, maxKmh = vm.maxKmh, hist = vm.speedHist,
         songFrac = vm.media.let { m -> if (m.durationMs > 0) m.livePosition(android.os.SystemClock.elapsedRealtime()).toFloat() / m.durationMs else 0f }
     )
 }
@@ -310,8 +312,9 @@ fun dashActions(vm: CarViewModel, ctx: Context, pickApp: () -> Unit = {}) = Dash
     wifiSettings = { openSettings(ctx, android.provider.Settings.ACTION_WIFI_SETTINGS) },
     noteTap = {
         val p = vm.noteApp
-        if (p != null && ctx.packageManager.getLaunchIntentForPackage(p) != null) vm.launchApp(p) else pickApp()
+        if (p == null || !vm.launchSpec(p)) pickApp()
     },
+    toggleRepeat = { vm.toggleRepeat() },
     noteLong = pickApp,
     resetTrip = { vm.resetTrip(); android.widget.Toast.makeText(ctx, "Trip reset", android.widget.Toast.LENGTH_SHORT).show() }
 )

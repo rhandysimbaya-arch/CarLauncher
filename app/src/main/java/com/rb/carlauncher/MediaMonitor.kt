@@ -122,6 +122,14 @@ class MediaMonitor(
         controller?.transportControls?.skipToPrevious()
     }
 
+    /** Repeat-one on/off. Framework controls have no setRepeatMode, so use the compat action most players handle. */
+    fun setRepeatOne(on: Boolean) {
+        controller?.transportControls?.sendCustomAction(
+            "android.support.v4.media.session.action.SET_REPEAT_MODE",
+            android.os.Bundle().apply { putInt("android.support.v4.media.session.action.ARGUMENT_REPEAT_MODE", if (on) 1 else 0) }
+        )
+    }
+
     fun seekTo(ms: Long) {
         controller?.transportControls?.seekTo(ms)
     }

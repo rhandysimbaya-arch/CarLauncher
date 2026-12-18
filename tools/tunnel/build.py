@@ -43,6 +43,8 @@ mask|=((grn|blu)&(xx>=90)&(xx<=478)&(yy>=686)&(yy<=702))|(grn&(xx>300)&(xx<440)&
 gray=(a.max(2)>12)&((a.max(2)-a.min(2))<45)
 for x0_,y0_,x1_,y1_ in ((716,268,962,314),(778,312,902,350),(800,348,880,424)): mask|=gray&(xx>=x0_)&(xx<x1_)&(yy>=y0_)&(yy<y1_)
 mask|=gray&(xx>1374)&(xx<1432)&(yy>824)&(yy<884)
+# repeat icon (redrawn: off = white, repeat-one = neon)
+mask|=gray&(xx>1050)&(xx<1112)&(yy>828)&(yy<888)
 mask=ndi.binary_dilation(mask,iterations=3)
 # needle: rotated rectangle around the needle at 136 deg
 hub=np.array([302.,360.]); ang=np.radians(138.3); u=np.array([np.cos(ang),np.sin(ang)]); n=np.array([-u[1],u[0]])
@@ -93,3 +95,18 @@ for key,s,fn,(bx0,by0,bx1,by1),al_ in specs:
     x=(bx0+bx1)/2 if al_=='c' else bx0-l
     out[key]=dict(size=round(sz,1),x=round(x,1),base=round(base+0.5,1),w_ratio=round((r_-l)/(bx1-bx0+1),2))
 json.dump(out,open('/tmp/tn/fit.json','w'),indent=0); print(json.dumps(out))
+
+# ---- neon line mask for the shimmer animation (alpha = line brightness)
+boxes=[(36,26,600,128),(1080,26,1664,134),(1126,136,1625,268),(1148,338,1625,396),(1160,398,1645,526),
+       (1226,548,1625,772),(12,760,562,898),(1160,782,1645,890)]
+cl=clean.astype(int); r_,g_,b_=cl[...,0],cl[...,1],cl[...,2]
+neon=(b_>90)&(b_>r_+55)&(b_>g_*0.9)
+reg=np.zeros((H,W),bool)
+for x0_,y0_,x1_,y1_ in boxes: reg[y0_:y1_,x0_:x1_]=True
+for x0_,y0_,x1_,y1_ in ((240,40,560,80),(1120,40,1440,80),(1270,820,1335,895),(80,30,240,95),(1440,30,1600,95)): reg[y0_:y1_,x0_:x1_]=False
+for gx in (1298.5,1433.5,1565.0): reg&=~(np.hypot(xx-gx,yy-672.5)<66)
+al=np.where(neon&reg,np.clip((cl.max(2)-50)*1.4,0,255),0).astype(np.uint8)
+al=cv2.GaussianBlur(al,(0,0),0.8)
+m=Image.fromarray(np.dstack([np.full((H,W,3),255,np.uint8),al]),'RGBA').resize((int(W*1.5),int(H*1.5)),Image.LANCZOS)
+m.save(RES+'drawable-nodpi/neon_mask.png')
+Image.fromarray(al).save('/tmp/tn/neon_prev.png')
